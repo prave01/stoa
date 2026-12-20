@@ -1,1 +1,50 @@
-{"v":1,"days":[]}
+{
+  "v": 1,
+  "days": [
+    {
+      "date": "2026-12-20",
+      "theme": "Agent design and tool calling",
+      "why": "Almost every AI engineer job asks you to build agents that call tools reliably. Teams want people who know when a simple workflow is enough and how to design tools a model can use well.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Building effective agents",
+          "url": "https://www.anthropic.com/engineering/building-effective-agents",
+          "source": "Anthropic Engineering",
+          "published": "2024-12",
+          "minutes": 18,
+          "why": "The standard starting point for agent design, from a company that builds these systems.",
+          "lookFor": "The difference between a workflow and an agent. The five workflow patterns (chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer). Why you should start simple. Read Appendix 2 on tool prompt engineering."
+        },
+        {
+          "kind": "read",
+          "title": "Writing effective tools for agents, with agents",
+          "url": "https://www.anthropic.com/engineering/writing-tools-for-agents",
+          "source": "Anthropic Engineering",
+          "published": "2025-09",
+          "minutes": 17,
+          "why": "A practical guide to tool design: what to expose, what to return, and how to test tools.",
+          "lookFor": "Build few, purpose-built tools instead of wrapping every API call. Return small, high-signal results to protect the context window. Write error messages that tell the agent how to fix its call. Test tools with realistic eval tasks."
+        }
+      ],
+      "practice": {
+        "task": "Open lamp and pick the web scraping tool. Write down its name, its description, its parameters and what it returns on success and on failure. Then check three things: Is the description clear enough for a new hire? Does a large page get truncated or paginated? Does an error message tell the agent what to try next? Only take notes. Do not change any code.",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "When would you choose a fixed workflow over a fully autonomous agent?",
+          "a": "When the task is well defined and the steps are known ahead of time. Workflows are more predictable, cheaper and easier to test. Agents suit open-ended problems where the number of steps cannot be predicted, but they cost more and errors can build up. Start simple and add autonomy only when it measurably helps."
+        },
+        {
+          "q": "Your scraping tool returns the full HTML of a page and the agent keeps running out of context. How do you fix the tool?",
+          "a": "Change the tool, not just the prompt. Return cleaned, relevant text, add truncation or pagination with sensible defaults, and maybe offer a concise and a detailed response mode. This protects the context window and gives the agent high-signal information."
+        },
+        {
+          "q": "The agent often calls a tool with wrong arguments. What do you try?",
+          "a": "Improve the tool description with examples and edge cases, use clear parameter names, and make mistakes hard to make (for example require absolute paths). Return error messages that explain how to correct the call. Then run many example inputs or evals to find the remaining mistakes."
+        }
+      ]
+    }
+  ]
+}
