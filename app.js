@@ -4,7 +4,7 @@ import { merge, portable, same, connect, syncOnce } from './sync.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'stoa';
-const blank = () => ({ v: 1, profile: null, start: null, days: {}, weights: [], urges: [], rules: [], jobs: { done: {}, apps: {} }, locks: {}, chat: [], jobplan: '', set: { key: '', model: 'anthropic/claude-sonnet-5.5', share: false }, timer: null });
+const blank = () => ({ v: 1, profile: null, start: null, days: {}, weights: [], urges: [], rules: [], jobs: { done: {}, apps: {} }, locks: {}, reads: {}, chat: [], jobplan: '', set: { key: '', model: 'anthropic/claude-sonnet-5.5', share: false }, timer: null });
 let S = blank();
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* unreadable storage: start clean */ }
 // cfg = this device's sync login. base = the last copy both sides agreed on, always saved together with S.
@@ -99,6 +99,24 @@ function targets() {
       : 'This is a maintenance target. At your current weight, strength and protein will change your body more than eating less.' };
 }
 
+// ---------- daily AI reading ----------
+// A scheduled cloud task writes this file on its own branch. It is untrusted data: checked, escaped, never run.
+const FEED = 'https://raw.githubusercontent.com/prave01/stoa/claude/daily-reading/reading/log.json';
+let reads = [];
+const okDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d?.date) && Array.isArray(d.items) && d.items.length && d.items.every(x => /^https:\/\//.test(x?.url));
+const setReads = j => { reads = (Array.isArray(j?.days) ? j.days : []).filter(okDay); };
+try { setReads(JSON.parse(localStorage.getItem('stoa-read'))); } catch { /* fetched again below */ }
+async function loadReads() {
+  try {
+    const res = await fetch(FEED, { cache: 'no-cache' }); if (!res.ok) return;
+    const j = await res.json(), before = JSON.stringify(reads); setReads(j);
+    if (JSON.stringify(reads) === before) return;
+    try { localStorage.setItem('stoa-read', JSON.stringify(j)); } catch { /* shown now, fetched next time */ }
+    if (['today', 'read'].includes(tab) && S.profile && !typing()) render();
+  } catch { /* offline: keep the saved copy */ }
+}
+const readMins = d => d.items.reduce((a, x) => a + (+x.minutes || 0), 0) + (+d.practice?.minutes || 0);
+
 // ---------- views ----------
 const V = {
   today() {
@@ -121,6 +139,7 @@ const V = {
       <p class="sm mut">Each column is a day, filled by what you did. Today ${Math.round(score(k) * 100)}%.</p>
       ${locksLeft ? `<div class="note"><p>${locksLeft} phone locks still open. Do these first, because they work when your willpower doesn\u2019t.</p><button data-a="tab" data-v="locks">Lock the phone</button></div>` : ''}
       ${missed.length && missed.length <= 3 ? `<p>Missed yesterday: ${missed.map(h => esc(h.name.toLowerCase())).join('; ')}. Do it first today.</p>` : missed.length ? '<p>Yesterday got away from you. The bad-day versions are enough to restart.</p>' : ''}
+      ${reads[0] ? `<div class="note"><p><b>AI reading: ${esc((reads.find(x => x.date === k) || reads[0]).theme)}</b><br><span class="mut sm">${S.reads[(reads.find(x => x.date === k) || reads[0]).date] ? 'Done' : `About ${readMins(reads.find(x => x.date === k) || reads[0])} minutes, best in the middle of the day`}</span></p><button data-a="tab" data-v="read">Open reading</button></div>` : ''}
       <h2>Today\u2019s standard</h2>
       ${habitsOn(k).map(h => {
         const v = d.h[h.id] || 0, leaving = h.custom?.until;
@@ -150,6 +169,18 @@ const V = {
       <h2>${r ? 'Strength today' : 'Walk today'}</h2>${r ? `<p>${p.sets} sets of each, 90 seconds rest. Stop with two good reps left.</p><table>${WORKOUT.map(x => `<tr><td><b>${x[0]}</b><br><span class="sm mut">${x[2]}</span></td><td>${x[1]}</td></tr>`).join('')}</table>` : `<p>${p.walk} minutes, brisk enough that you could talk but not sing. Strength is Monday, Wednesday and Friday.</p>`}<p class="sm mut">Stop for chest pain, dizziness or sharp joint pain, and see a doctor.</p>
       <h2>What to eat</h2><table>${MEALS[S.profile.diet].map(m => `<tr><th>${m[0]}</th><td>${m[1]}<br><span class="mut sm">or ${m[2].toLowerCase()}</span></td></tr>`).join('')}</table><p>Half the plate vegetables, a quarter protein, a quarter carbs. Keep sweets out of the house instead of resisting them.</p>${S.set.key ? '<button data-a="ask" data-v="Plan tomorrow\u2019s meals for me from my targets and diet. Ask what I have at home first.">Plan meals with the coach</button>' : ''}
       <h2>Skin</h2><table><tr><th>Morning</th><td>Gentle cleanser, light moisturiser, broad-spectrum sunscreen SPF 30 or higher</td></tr><tr><th>Night</th><td>Gentle cleanser, moisturiser</td></tr><tr><th>${n >= 8 ? 'Now' : 'From day 8'}</th><td>If you get acne: a pea-size layer of adapalene 0.1% at night, twice a week at first. Not if pregnant or trying to be.</td></tr></table><p class="sm mut">Skin needs 8 to 12 weeks to show change. See a dermatologist for painful, scarring or spreading problems.</p>`;
+  },
+  read() {
+    const k = today(), d = reads.find(x => x.date === k) || reads[0], old = reads.filter(x => x !== d).slice(0, 14);
+    if (!d) return '<h1>AI reading</h1><p class="mut">Nothing here yet. A new set arrives every morning.</p><button data-a="tab" data-v="today">Back to today</button>';
+    const link = x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`;
+    return `<h1>${esc(d.theme)}</h1>${d.date === k ? '' : `<p>Today\u2019s set isn\u2019t in yet. This one is from ${nice(d.date)}.</p>`}<p>${esc(d.why)}</p><p class="mut">About ${readMins(d)} minutes in total.</p>
+      ${d.items.map(x => `<div class="hab"><h3>${link(x)}</h3><p class="sm mut">${x.kind === 'watch' ? 'Watch' : 'Read'}, ${+x.minutes || '?'} min. ${esc(x.source)}${x.published ? `, ${esc(x.published)}` : ''}</p><p>${esc(x.why)}</p><p><b>Look for:</b> ${esc(x.lookFor)}</p></div>`).join('')}
+      ${d.practice ? `<h2>Try it, ${+d.practice.minutes || '?'} min</h2><p>${esc(d.practice.task)}</p>` : ''}
+      ${d.questions?.length ? `<h2>Check yourself</h2><p class="mut sm">Answer out loud before you open the answer.</p>${d.questions.map(q => `<details><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p></details>`).join('')}` : ''}
+      <div class="row"><button class="${S.reads[d.date] ? 'on' : 'go'}" data-a="readdone" data-v="${esc(d.date)}" aria-pressed="${!!S.reads[d.date]}">${S.reads[d.date] ? 'Done' : 'Mark as done'}</button><button data-a="tab" data-v="today">Back to today</button></div>
+      ${old.length ? `<h2>Earlier</h2>${old.map(o => `<p><span class="sm mut">${nice(o.date)}${S.reads[o.date] ? ', done' : ''}</span><br>${o.items.map(link).join('<br>')}</p>`).join('')}` : ''}
+      <p class="sm mut">Chosen each morning by a Claude task that opens and checks every link. It can still be wrong, so question what you read.</p>`;
   },
   work() {
     const sw = searchWeek(), hunting = sw >= 0;
@@ -369,7 +400,7 @@ function ics() {
   const [h, m] = S.profile.wake.split(':').map(Number), base = h * 60 + m, d = [plus(today(), 1), PLAN.start].sort()[1], until = d <= PLAN.end ? `;UNTIL=${PLAN.end.replaceAll('-', '')}T235959` : '';
   const at = (off, min = 10) => { const t = ((base + off) % 1440 + 1440) % 1440, f = x => `${d.replaceAll('-', '')}T${String(Math.floor(x / 60)).padStart(2, '0')}${String(x % 60).padStart(2, '0')}00`; return [f(t), `PT${min}M`]; };
   let sun = d; while (noon(sun).getDay()) sun = plus(sun, 1);
-  const ev = [['Up. Daylight for 10 minutes', ...at(0), 'FREQ=DAILY'], ['Deep work. Phone in another room', ...at(120, 25), 'FREQ=DAILY'], ['Close the day in Stoa', ...at(-600), 'FREQ=DAILY'], ['Phone out of the bedroom', ...at(-540), 'FREQ=DAILY'], ['Weigh in, export backup', at(5)[0].replace(d.replaceAll('-', ''), sun.replaceAll('-', '')), 'PT10M', 'FREQ=WEEKLY;BYDAY=SU']];
+  const ev = [['Up. Daylight for 10 minutes', ...at(0), 'FREQ=DAILY'], ['Deep work. Phone in another room', ...at(120, 25), 'FREQ=DAILY'], ['AI reading hour. Open Stoa', ...at(390, 60), 'FREQ=DAILY'], ['Close the day in Stoa', ...at(-600), 'FREQ=DAILY'], ['Phone out of the bedroom', ...at(-540), 'FREQ=DAILY'], ['Weigh in, export backup', at(5)[0].replace(d.replaceAll('-', ''), sun.replaceAll('-', '')), 'PT10M', 'FREQ=WEEKLY;BYDAY=SU']];
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stoa//EN', ...ev.flatMap((e, i) => ['BEGIN:VEVENT', `UID:stoa-${i}@local`, `DTSTAMP:${stamp}`, `DTSTART:${e[1]}`, `DURATION:${e[2]}`, `RRULE:${e[3]}${until}`, `SUMMARY:${e[0]}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e[0]}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR', ''].join('\r\n');
 }
@@ -391,6 +422,7 @@ const A = {
   rmrule(v) { const r = S.rules.find(x => x.id === v); r.until = plus(today(), 1); save(); render(); toast('It still counts today. Gone tomorrow.'); },
   hunt() { if (confirm('Is lamp really finished?')) { S.jobs.searchFrom = today(); save(); render(true); } },
   backbuild() { S.jobs.searchFrom = null; save(); render(true); },
+  readdone(v) { if (S.reads[v]) delete S.reads[v]; else S.reads[v] = 1; save(); render(); },
   fstop() { S.timer = null; save(); render(); },
   app(v) { const a = S.jobs.apps, k = today(); a[k] = Math.max(0, (a[k] || 0) + +v); save(); render(); },
   ask(v) { ask(v); },
@@ -455,7 +487,7 @@ addEventListener('storage', e => {
   loadSync(); if (!typing()) render();
 });
 addEventListener('online', () => sync());
-document.addEventListener('visibilitychange', () => sync());
+document.addEventListener('visibilitychange', () => { sync(); if (!document.hidden) loadReads(); });
 setInterval(() => { if (!document.hidden) sync(); }, 60000);
 let seen = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.profile && today() !== seen) { seen = today(); render(true); } });
@@ -463,5 +495,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 fixStart();
 render();
 if (S.profile && location.hash === '#urge') { history.replaceState(null, '', location.pathname); urge(); }
-sync();
+sync(); loadReads();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
