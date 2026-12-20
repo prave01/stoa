@@ -131,3 +131,12 @@ export const WORDS = [
   ['Prudent', 'careful and sensible', 'It\u2019s prudent to test before release.'], ['Tangible', 'real and easy to see', 'Show a tangible result.'], ['Robust', 'strong and hard to break', 'We need a robust design.'], ['Meticulous', 'very careful about detail', 'Her notes are meticulous.'], ['Adept', 'very skilled', 'He is adept at debugging.'],
   ['Coherent', 'clear and well connected', 'Give a coherent answer.'], ['Alleviate', 'to make pain or a problem less', 'A walk can alleviate stress.'], ['Impartial', 'fair, not taking sides', 'Ask for an impartial review.'], ['Persevere', 'to continue despite difficulty', 'Persevere through the dull part.'], ['Viable', 'able to work in practice', 'Is the plan viable?'], ['Magnanimous', 'generous, especially after winning', 'Be magnanimous when you are right.'],
 ];
+
+// [when, what, tab to open, button text]
+export const GUIDE = [
+  ['Morning', 'Get up and go outside for 10 minutes. Wash your face and put on sunscreen. Tap Done for each one here in Today.'],
+  ['Work time', 'Start the timer and do your main work.', 'work', 'Open Work'],
+  ['Midday', 'Do your AI reading hour.', 'read', 'Open reading'],
+  ['Evening', 'Do today\u2019s workout. Morning is fine too.', 'body', 'Open workout'],
+  ['Night', 'Write two lines in Mind. Then come back here, tap what you finished and answer the porn-free question honestly. Leave the phone outside the bedroom.', 'mind', 'Open Mind'],
+];
