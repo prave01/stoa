@@ -1,4 +1,4 @@
-import { PHASES, HABITS, WORKOUT, MEALS, JOB_WEEKS, LOCKS, TRIGGERS, PRINCIPLES, WORDS } from './content.js';
+import { PHASES, HABITS, WORKOUT, MEALS, BUILD_WEEKS, SEARCH_WEEKS, SESSION, LOCKS, TRIGGERS, PRINCIPLES, WORDS } from './content.js';
 import { merge, portable, same, connect, syncOnce } from './sync.js';
 
 const $ = s => document.querySelector(s);
@@ -53,6 +53,9 @@ const noon = k => new Date(k + 'T12:00:00');
 const plus = (k, n) => { const d = noon(k); d.setDate(d.getDate() + n); return iso(d); };
 const dayNo = (k = today()) => Math.max(1, Math.round((noon(k) - noon(S.start)) / 864e5) + 1);
 const phase = (n = dayNo()) => PHASES.find(p => n <= p.to) || PHASES[3];
+// The job search has its own clock: it starts the day the project is marked finished.
+const searchWeek = () => S.jobs.searchFrom ? Math.min(3, Math.max(0, Math.floor((dayNo() - dayNo(S.jobs.searchFrom)) / 7))) : -1;
+const minsToday = () => S.jobs.mins?.[today()] || 0;
 const isStrength = (k = today()) => [1, 3, 5].includes(noon(k).getDay());
 const day = () => (S.days[today()] ||= { h: {} });
 const rulesOn = k => S.rules.filter(r => r.from <= k && (!r.until || k < r.until));
@@ -128,13 +131,19 @@ const V = {
       <h2>Skin</h2><table><tr><th>Morning</th><td>Gentle cleanser, light moisturiser, broad-spectrum sunscreen SPF 30 or higher</td></tr><tr><th>Night</th><td>Gentle cleanser, moisturiser</td></tr><tr><th>${n >= 8 ? 'Now' : 'From day 8'}</th><td>If you get acne: a pea-size layer of adapalene 0.1% at night, twice a week at first. Not if pregnant or trying to be.</td></tr></table><p class="sm mut">Skin needs 8 to 12 weeks to show change. See a dermatologist for painful, scarring or spreading problems.</p>`;
   },
   work() {
-    const n = dayNo(), wk = Math.min(3, Math.floor((n - 1) / 7)), p = phase();
-    const total = Object.values(S.jobs.apps).reduce((a, b) => a + b, 0), td = S.jobs.apps[today()] || 0;
-    return `<h1>Work</h1><p class="mut">Target: ${esc(S.profile.role || 'not chosen yet')}. An offer depends on other people. Your skills, proof and applications depend on you, so track those.</p>
-      <h2>Focus block</h2><div class="num" id="ft">${S.timer ? '' : `${p.focus} min today`}</div><div class="row">${S.timer ? '<button data-a="fstop">Stop</button>' : '<button class="go" data-a="focus" data-v="25">Start 25 minutes</button><button data-a="focus" data-v="50">50</button><button data-a="focus" data-v="10">10</button>'}</div><p class="sm mut">Put the phone in another room. The timer keeps time even if the screen locks, but it can\u2019t ring.</p>
-      ${JOB_WEEKS.map(([t, items], i) => `<h2>Week ${i + 1}: ${t}${i === wk ? ' (now)' : ''}</h2>${items.map((x, j) => `<label class="ck"><input type="checkbox" data-c="job" value="${i}-${j}" ${S.jobs.done[`${i}-${j}`] ? 'checked' : ''}><span>${x}</span></label>`).join('')}`).join('')}
-      <h2>Applications</h2><div class="stats"><div><div class="num">${td}</div><span>today, goal ${p.apps}</span></div><div><div class="num">${total}</div><span>total</span></div></div><div class="row"><button data-a="app" data-v="1">Sent one</button>${td ? '<button data-a="app" data-v="-1">Undo</button>' : ''}</div>
-      <h2>Your own job plan</h2>${S.jobplan ? `<div class="msg">${md(S.jobplan)}</div>` : '<p class="mut">The coach can write a 4-week plan for your exact role, with a portfolio project.</p>'}<button data-a="jobplan" ${busy ? 'disabled' : ''}>${busy ? 'Writing\u2026' : S.jobplan ? 'Write a new plan' : 'Write my plan'}</button>`;
+    const p = phase(), sw = searchWeek(), hunting = sw >= 0, wk = hunting ? sw : Math.min(3, Math.floor((dayNo() - 1) / 7));
+    const total = Object.values(S.jobs.apps).reduce((a, b) => a + b, 0), td = S.jobs.apps[today()] || 0, t = S.timer;
+    const weeks = (list, pre, now) => list.map(([name, items], i) => `<h2>Week ${i + 1}: ${name}${i === now ? ' (now)' : ''}</h2>${items.map((x, j) => `<label class="ck"><input type="checkbox" data-c="job" value="${pre}${i}-${j}" ${S.jobs.done[`${pre}${i}-${j}`] ? 'checked' : ''}><span>${x}</span></label>`).join('')}`).join('');
+    return `<h1>${hunting ? 'Job search' : 'Finish lamp'}</h1><p class="mut">${hunting ? `Target: ${esc(S.profile.role || 'not chosen yet')}. An offer depends on other people. Applications, practice and follow-ups depend on you.` : 'No applications yet. First finish one project you can show and explain. The job search opens when you say lamp is done.'}</p>
+      <h2>Today\u2019s session</h2><p>${minsToday()} of ${p.focus} minutes done today.</p>
+      ${t ? `<div class="num" id="ft"></div>${t.task ? `<p>${esc(t.task)}</p>` : ''}<div class="row"><button data-a="fstop">Stop</button></div>` : `<form data-f="focus"><label><span>One small task for this session</span><input name="task" maxlength="140" required placeholder="Return the scrape result to the core agent"></label><div class="row"><button class="go" name="min" value="25">Start 25 minutes</button><button name="min" value="50">50</button><button name="min" value="10">10</button></div></form>`}
+      <p class="sm mut">The timer can\u2019t ring, so keep Stoa open on your laptop. Only finished sessions are counted.</p>
+      <details><summary>How to do a session</summary><ol>${SESSION.map(([h, x]) => `<li><b>${h}.</b> ${x}</li>`).join('')}</ol></details>
+      ${hunting ? `<h2>Applications</h2><div class="stats"><div><div class="num">${td}</div><span>today, goal ${SEARCH_WEEKS[sw][2]}</span></div><div><div class="num">${total}</div><span>total</span></div></div><div class="row"><button data-a="app" data-v="1">Sent one</button>${td ? '<button data-a="app" data-v="-1">Undo</button>' : ''}</div>` : ''}
+      ${hunting ? weeks(SEARCH_WEEKS, 's', sw) : weeks(BUILD_WEEKS, 'b', wk)}
+      <p class="mut">${hunting ? 'Still building?' : 'Behind? Finish this week\u2019s tasks before the next week\u2019s. The order matters more than the dates.'}</p>
+      <div class="row">${hunting ? '<button data-a="backbuild">Go back to lamp</button>' : '<button data-a="hunt">Lamp is done, start the job search</button>'}</div>
+      <h2>Your own plan</h2>${S.jobplan ? `<div class="msg">${md(S.jobplan)}</div>` : `<p class="mut">The coach can write ${hunting ? 'a 4-week job search plan for your exact role' : 'a plan for finishing your project'}.</p>`}<button data-a="jobplan" ${busy ? 'disabled' : ''}>${busy ? 'Writing\u2026' : S.jobplan ? 'Write a new plan' : 'Write my plan'}</button>`;
   },
   mind() {
     const i = (dayNo() - 1) % 30, [t, b, a] = PRINCIPLES[i], [w, m, u] = WORDS[i], d = S.days[today()] || {};
@@ -216,7 +225,11 @@ const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math
 function drawTimer() {
   const e = $('#ft'); if (!e || !S.timer) return;
   const left = S.timer.end - Date.now(); e.textContent = mmss(left);
-  if (left <= 0) { const m = S.timer.min; S.timer = null; save(); render(); toast(`${m} minutes done. Mark deep work on Today when you hit the standard.`); }
+  if (left <= 0) {
+    const { min, end } = S.timer, k = iso(new Date(end - 3 * 36e5)), m = S.jobs.mins ||= {};
+    m[k] = (m[k] || 0) + min; S.timer = null; save(); render();
+    toast(minsToday() >= phase().focus ? 'Today\u2019s minutes are done. Mark deep work on Today.' : `${min} minutes done. Write your 2 lines, then rest.`);
+  }
 }
 
 // ---------- urge and slip ----------
@@ -289,7 +302,8 @@ function context() {
   }
   return `Name: ${p.name}. Age ${p.age}, ${p.cm} cm, ${t.kg} kg, goal ${p.goal} kg. Diet: ${{ meat: 'eats meat', egg: 'vegetarian plus eggs', veg: 'vegetarian, no eggs' }[p.diet]}. Target role: ${p.role || 'undecided'}. Why: ${p.why}
 Calorie target: ${t.kcal ? `${t.kcal} kcal, ${t.prot} g protein` : 'none, health condition declared; do not give calorie numbers'}. Wake time ${p.wake}.
-Day ${n}, phase ${ph.name}: ${ph.walk} min walks, ${ph.sets} strength sets Mon/Wed/Fri, ${ph.focus} min deep work, ${ph.apps} applications a day. Total applications: ${Object.values(S.jobs.apps).reduce((a, b) => a + b, 0)}.
+Day ${n}, phase ${ph.name}: ${ph.walk} min walks, ${ph.sets} strength sets Mon/Wed/Fri, ${ph.focus} min deep work. Focus minutes today: ${minsToday()}.
+${searchWeek() >= 0 ? `Work stage: job search week ${searchWeek() + 1}, goal ${SEARCH_WEEKS[searchWeek()][2]} applications a day, ${Object.values(S.jobs.apps).reduce((a, b) => a + b, 0)} sent in total.` : `Work stage: finishing lamp, a TypeScript AI agent builder whose agents run in Docker containers. The job search starts after it ships, so don't push applications yet. The goal is to understand the code, so give hints before answers. Done: ${BUILD_WEEKS.flatMap(([, it], i) => it.filter((_, j) => S.jobs.done[`b${i}-${j}`])).join('; ') || 'nothing ticked yet'}.`}
 ${days.join('\n')}${S.set.share ? `\nUrges, last 10: ${S.urges.slice(-10).map(u => `${u.trigger} (${u.res})`).join(', ') || 'none'}` : ''}`;
 }
 const SYSTEM = () => `You are the coach inside Stoa, a 30-day self-improvement app. Be strict about actions and kind about the person. Never shame. Be short: usually under 150 words, plain sentences, ending in one concrete next action. Use the data below and don't invent progress. Push back on excuses, but offer the bad-day version when someone is truly struggling. A slip is information: find the trigger and change the environment.
@@ -355,14 +369,15 @@ const A = {
   urge, close: closeDlg,
   passed() { clearInterval(urgeTick); openDlg(`<h1>You let it pass.</h1><p>That was a full repetition of the skill. Log it so you can see the pattern.</p><form data-f="passed">${trigSel}<button class="go">Save</button></form>`); },
   rmrule(v) { const r = S.rules.find(x => x.id === v); r.until = plus(today(), 1); save(); render(); toast('It still counts today. Gone tomorrow.'); },
-  focus(v) { S.timer = { end: Date.now() + v * 6e4, min: +v }; save(); render(); },
+  hunt() { if (confirm('Is your finish line met: lamp runs, the README is real and you can explain it?')) { S.jobs.searchFrom = today(); save(); render(true); } },
+  backbuild() { S.jobs.searchFrom = null; save(); render(true); },
   fstop() { S.timer = null; save(); render(); },
   app(v) { const a = S.jobs.apps, k = today(); a[k] = Math.max(0, (a[k] || 0) + +v); save(); render(); },
   ask(v) { ask(v); },
   async jobplan() {
     if (!S.set.key) { tab = 'settings'; render(true); return toast('Add your OpenRouter key first.'); }
     busy = true; render();
-    try { S.jobplan = await ai([{ role: 'user', content: 'Write my 4-week plan to become a strong candidate for my target role. For each week: 4 concrete tasks with a visible output. Include one portfolio project with scope and what it proves, the 5 skills to show, and how to find and approach people for referrals. If my role is undecided, give 3 options and how to choose in 2 days. Up to 500 words for this one.' }], null, 2500); save(); } catch (e) { failed(e); }
+    try { S.jobplan = await ai([{ role: 'user', content: searchWeek() >= 0 ? 'Write my 4-week job search plan for my target role, using lamp as my main proof. For each week: 4 concrete tasks with a visible output. Include the 5 skills to show, how to tell the lamp story, and how to find and approach people for referrals. If my role is undecided, give 3 options and how to choose in 2 days. Simple English, up to 500 words for this one.' : 'Write a plan to finish lamp in the days I have left of the 30. Break the tasks I have not done into sessions of 25 to 50 minutes, each with a visible result, in the right order. Say what to cut if I run late. No job applications yet. Simple English, up to 500 words for this one.' }], null, 2500); save(); } catch (e) { failed(e); }
     busy = false; if (tab === 'work') render();
   },
   clearchat() { if (confirm('Delete this conversation?')) { S.chat = []; save(); render(); } },
@@ -385,6 +400,7 @@ const F = {
     } catch (e) { failed(e instanceof TypeError ? new Error('Can\u2019t reach GitHub. Check your internet.') : e); b.disabled = false; b.textContent = 'Connect'; }
   },
   rule(f) { S.rules.push({ id: 'r' + Date.now(), name: f.get('name').trim(), from: today() }); save(); render(); toast('Rule added. It counts from today.'); },
+  focus(f, el, by) { const min = +(by?.value || 25); S.timer = { end: Date.now() + min * 6e4, min, task: f.get('task').trim() }; save(); render(); },
   weight(f) { const kg = +f.get('kg'), k = today(); S.weights = S.weights.filter(w => w.d !== k).concat({ d: k, kg }); save(); render(); toast('Logged.'); },
   note(f, el) { const d = day(); for (const k of ['word', 'note']) { const i = el.elements[k]; if (i.value !== i.defaultValue) { d[k] = i.value; i.defaultValue = i.value; } } save(); toast('Saved.'); },
   chat(f) { ask(f.get('q').trim()); },
@@ -401,7 +417,7 @@ const F = {
   },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b); });
-document.addEventListener('submit', e => { const f = e.target.dataset.f; if (f) { e.preventDefault(); F[f](new FormData(e.target), e.target); } });
+document.addEventListener('submit', e => { const f = e.target.dataset.f; if (f) { e.preventDefault(); F[f](new FormData(e.target), e.target, e.submitter); } });
 document.addEventListener('change', async e => {
   const c = e.target.dataset.c;
   if (c === 'lock') { S.locks[e.target.value] = e.target.checked; save(); }

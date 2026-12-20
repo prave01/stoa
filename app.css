@@ -30,3 +30,4 @@ dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:ca
 #toast{position:fixed;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 84px);margin:auto;max-width:420px;background:var(--tx);color:#0b1a24;border-radius:10px;padding:12px 16px;opacity:0;pointer-events:none;transition:opacity .2s}#toast.show{opacity:1}
 svg{display:block;width:100%;height:auto}code{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+summary{cursor:pointer;padding:12px 0;color:var(--gold)}ol{margin:0;padding-left:22px}li{margin:0 0 10px}

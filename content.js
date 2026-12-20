@@ -1,9 +1,9 @@
 // All static plan content. Edit freely: nothing here holds personal data.
 export const PHASES = [
-  { name: 'Clear', from: 1, to: 7, line: 'Lock the phone down, fix sleep, walk daily. Nothing heroic.', walk: 20, sets: 2, focus: 25, apps: 0 },
-  { name: 'Build', from: 8, to: 14, line: 'Same base, more load. Strength gets a third set, work gets a second block.', walk: 30, sets: 3, focus: 50, apps: 1 },
-  { name: 'Push', from: 15, to: 21, line: 'The novelty is gone by now. This is the week that counts.', walk: 40, sets: 3, focus: 90, apps: 2 },
-  { name: 'Prove', from: 22, to: 30, line: 'Run the full standard and decide what you keep for the next 30.', walk: 45, sets: 4, focus: 120, apps: 3 },
+  { name: 'Clear', from: 1, to: 7, line: 'Lock the phone down, fix sleep, walk daily. Nothing heroic.', walk: 20, sets: 2, focus: 25 },
+  { name: 'Build', from: 8, to: 14, line: 'Same base, more load. Strength gets a third set, work gets a second block.', walk: 30, sets: 3, focus: 50 },
+  { name: 'Push', from: 15, to: 21, line: 'The novelty is gone by now. This is the week that counts.', walk: 40, sets: 3, focus: 90 },
+  { name: 'Prove', from: 22, to: 30, line: 'Run the full standard and decide what you keep for the next 30.', walk: 45, sets: 4, focus: 120 },
 ];
 
 // full(p) is the standard for the phase, min is the bad-day version.
@@ -13,7 +13,7 @@ export const HABITS = [
   { id: 'move', name: 'Train or walk', full: (p, strength) => strength ? `Strength session, ${p.sets} sets each` : `${p.walk} minute walk`, min: '10 minutes of walking, any pace' },
   { id: 'food', name: 'Eat to plan', full: () => 'Protein at every meal, no sugary drinks, inside your target', min: 'Two planned meals with protein' },
   { id: 'skin', name: 'Skin, morning and night', full: () => 'Morning: wash, moisturise, sunscreen. Night: wash, moisturise', min: 'Wash and moisturise once' },
-  { id: 'work', name: 'Deep work', full: p => `${p.focus} minutes on job skills, phone in another room`, min: '10 minutes, one task' },
+  { id: 'work', name: 'Deep work', full: p => `${p.focus} minutes on your main work task, phone in another room`, min: '10 minutes, one task' },
   { id: 'mind', name: 'Read and write', full: () => '10 pages, use the day\u2019s word, write two lines', min: 'Read one page' },
 ];
 
@@ -31,11 +31,26 @@ export const MEALS = {
   meat: [['Breakfast', 'Three-egg omelette with vegetables, one toast', 'Curd with oats and fruit'], ['Lunch', 'Palm-and-a-half of chicken or fish, vegetables, one fist of rice', 'Chicken curry with little oil, salad, two rotis'], ['Snack', 'Curd, or roasted chana', 'Fruit and a boiled egg'], ['Dinner', 'Fish or chicken with a plate of vegetables', 'Dal, eggs, vegetables, one roti']],
 };
 
-export const JOB_WEEKS = [
-  ['Pick and prepare', ['Choose one role title and save 15 real job posts for it', 'List the 5 skills that repeat across them', 'Pick one project that shows 3 of those skills', 'Rewrite your CV to one page, with results in numbers']],
-  ['Build the proof', ['Ship a rough working version of the project', 'Write a README: the problem, your decisions, the result', 'Update LinkedIn and GitHub to match the role', 'Message 5 people who already do this job']],
-  ['Get in front of people', ['Send 2 tailored applications a day', 'Ask for 1 referral a day', 'Practise 1 interview question a day out loud', 'Record yourself telling your project story in 2 minutes']],
-  ['Interview and adjust', ['Send 3 tailored applications a day', 'Do 2 mock interviews', 'Under 1 reply in 20? Rewrite the top third of the CV', 'Prepare a salary range from real listings']],
+// Build weeks follow the 30 days. The search weeks start only when you say the project is finished.
+export const BUILD_WEEKS = [
+  ['Connect the parts', ['Write the finish line: 3 things lamp must do before you call it done', 'Finish the core agent\u2019s tool that starts the scraper container', 'Send one real job into the container and get a result back', 'Read 5 AI engineer job posts and note the skills they repeat']],
+  ['One full run', ['Run one scrape from your first prompt to the final answer', 'When a script fails, the agent sees the error and tries again', 'Save a script that worked and use it again', 'Give the container its own limited API key, not your main one']],
+  ['Make it hard to break', ['Write tests for the 3 most important paths', 'Break it on purpose: kill a container mid-run, then fix what leaks', 'Make one client work from start to finish, terminal or web', 'Run 5 different real scrapes and write down what failed']],
+  ['Make it easy to show', ['Replace the starter README: the problem, how it works, how to run it', 'Draw the system on one page', 'Record a 2 minute demo', 'Explain 3 big decisions out loud with no notes']],
+];
+export const SEARCH_WEEKS = [
+  ['Get ready', ['Choose one job title and save 15 real job posts for it', 'Rewrite your CV to one page, with lamp at the top', 'Update LinkedIn and GitHub, and pin lamp', 'Message 5 people who already do this job'], 1],
+  ['Start applying', ['Change the top of your CV to fit each job', 'Ask for 1 referral a day', 'Practise 1 interview question a day out loud', 'Tell the lamp story in 2 minutes and record it'], 2],
+  ['Practise interviews', ['Do 2 mock interviews', 'Explain any file in lamp when asked at random', 'Under 1 reply in 20? Rewrite the top third of the CV', 'Follow up on every application older than 7 days'], 2],
+  ['Push and adjust', ['Do 2 more mock interviews', 'Write down every question you could not answer, then learn it', 'Prepare a salary range from real listings', 'Keep going each week until you have an offer'], 3],
+];
+export const SESSION = [
+  ['Choose one small task', 'Write it in one line. "Return the scrape result to the core agent" is good. "Work on lamp" is too big.'],
+  ['Clear the desk', 'Phone in another room. Open only the files you need.'],
+  ['Start the timer', 'Do only that task until it ends. New ideas go on paper, not into the code.'],
+  ['Stuck for 15 minutes?', 'Write what you tried and what you expected. Then ask for a hint, not the answer.'],
+  ['Stop and write 2 lines', 'What works now? What is the next small step? Tomorrow you start from that line.'],
+  ['Rest 5 to 10 minutes', 'Walk or drink water. No phone. Then do another session if today\u2019s minutes aren\u2019t done.'],
 ];
 
 export const LOCKS = [

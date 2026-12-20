@@ -32,7 +32,7 @@ export function merge(base, mine, theirs, first = !base, path = []) {
     }
     return out;
   }
-  if (path[0] === 'jobs' && path[1] === 'apps') return first ? Math.max(mine, theirs) : Math.max(0, mine + theirs - (base || 0));
+  if (path[0] === 'jobs' && (path[1] === 'apps' || path[1] === 'mins')) return first ? Math.max(mine, theirs) : Math.max(0, mine + theirs - (base || 0));
   if (key === 'note' && path[0] === 'days') return mine.includes(theirs) ? mine : theirs.includes(mine) ? theirs : `${theirs}\n${mine}`;
   return first ? theirs : mine;
 }
