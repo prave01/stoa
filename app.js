@@ -1,4 +1,4 @@
-import { PLAN, PHASES, HABITS, WORKOUT, MEALS, PROJECT, SEARCH_WEEKS, SESSION, LOCKS, TRIGGERS, PRINCIPLES, WORDS } from './content.js';
+import { PLAN, PHASES, HABITS, WEEK, MEALS, PROJECT, SEARCH_WEEKS, SESSION, LOCKS, TRIGGERS, PRINCIPLES, WORDS } from './content.js';
 import { merge, portable, same, connect, syncOnce } from './sync.js';
 
 const $ = s => document.querySelector(s);
@@ -73,7 +73,9 @@ function deadline() {
   return b === 0 ? 'Today is the last day. Finish it and cut what it doesn\u2019t need.' : `The date was ${nice(PROJECT.due)}. Cut what it doesn\u2019t need and finish it now.`;
 }
 const minsToday = () => S.jobs.mins?.[today()] || 0;
-const isStrength = (k = today()) => [1, 3, 5].includes(noon(k).getDay());
+const walkMins = (w, p) => Math.round(p.walk * w.walk / 5) * 5;
+const workout = (k = today()) => WEEK[noon(k).getDay()];
+const workoutLine = (w = workout(), p = phase()) => w.moves.length ? `${w.name} at home, then a ${walkMins(w, p)} minute walk` : `${w.name}, ${walkMins(w, p)} minutes`;
 const day = () => (S.days[today()] ||= { h: {} });
 const rulesOn = k => S.rules.filter(r => r.from <= k && (!r.until || k < r.until));
 const habitsOn = k => [...HABITS, ...rulesOn(k).map(r => ({ id: r.id, name: r.name, custom: r, full: () => 'Your own rule' }))];
@@ -148,7 +150,7 @@ const V = {
       <h2>Today\u2019s standard</h2>
       ${habitsOn(k).map(h => {
         const v = d.h[h.id] || 0, leaving = h.custom?.until;
-        return `<div class="hab ${v ? 'done' : ''}"><h3>${esc(h.name)}</h3><p class="sm mut">${esc(h.full(p, isStrength(), workLine()))}</p>
+        return `<div class="hab ${v ? 'done' : ''}"><h3>${esc(h.name)}</h3><p class="sm mut">${esc(h.full(p, workoutLine(), workLine()))}</p>
           ${h.min ? `<p class="sm mut">Bad day: ${esc(h.min)}</p>` : ''}
           <div class="row"><button data-a="hab" data-v="${esc(h.id)}" data-n="1" aria-pressed="${v === 1}" class="${v === 1 ? 'on' : ''}">Done</button>
           ${h.min ? `<button data-a="hab" data-v="${esc(h.id)}" data-n="0.5" aria-pressed="${v === .5}" class="${v === .5 ? 'on' : ''}">Bad-day version</button>` : ''}
@@ -168,10 +170,13 @@ const V = {
       <div class="row"><button data-a="ics">Get daily reminders</button><button data-a="tab" data-v="today">Back to today</button></div><p class="sm mut">Reminders come as a calendar file with alerts for waking, work, shutdown and the Sunday weigh-in.</p>`;
   },
   body() {
-    const t = targets(), p = phase(), w = S.weights, n = dayNo(), r = isStrength();
+    const t = targets(), p = phase(), w = S.weights, n = dayNo(), wo = workout(), sets = wo.sets || p.sets;
     return `<h1>Body</h1>${t.kcal ? `<div class="stats"><div><div class="num">${t.kcal}</div><span>kcal a day</span></div><div><div class="num">${t.prot} g</div><span>protein a day</span></div></div>` : ''}<p class="mut">${t.why}</p>
       <h2>Weight</h2>${chart(w)}<form data-f="weight"><label><span>Weight today (kg)</span><input name="kg" type="number" inputmode="decimal" step="0.1" min="30" max="350" required></label><button>Log weight</button></form><p class="sm mut">Water moves this by a kilo or two a day. Read the trend, not one number.</p>
-      <h2>${r ? 'Strength today' : 'Walk today'}</h2>${r ? `<p>${p.sets} sets of each, 90 seconds rest. Stop with two good reps left.</p><table>${WORKOUT.map(x => `<tr><td><b>${x[0]}</b><br><span class="sm mut">${x[2]}</span></td><td>${x[1]}</td></tr>`).join('')}</table>` : `<p>${p.walk} minutes, brisk enough that you could talk but not sing. Strength is Monday, Wednesday and Friday.</p>`}<p class="sm mut">Stop for chest pain, dizziness or sharp joint pain, and see a doctor.</p>
+      <h2>Today: ${wo.name}</h2>${S.profile.health ? '<p>You told us about a health condition. Ask your doctor before you start this plan.</p>' : ''}
+      ${wo.moves.length ? `<p>${wo.kind === 'sets' ? `Warm up 3 minutes: march on the spot and circle your arms. Do ${sets} sets of each move and rest 60 to 90 seconds between sets. Stop when you could still do 2 more.` : sets === 1 ? 'Go through these once, slowly.' : `Do the moves in order with 20 seconds rest between them. That is one round. Do ${sets} rounds and rest 1 minute after each.`}</p><table>${wo.moves.map(x => `<tr><td><b>${x[0]}</b><br><span class="sm mut">${x[2]}</span></td><td>${x[1]}</td></tr>`).join('')}</table>` : ''}
+      <p>${wo.moves.length ? 'Then walk' : 'Walk'} ${walkMins(wo, p)} minutes, fast enough that you can talk but not sing.${wo.moves.length ? '' : ' You can split it into two walks.'}</p>
+      <details><summary>See the whole week</summary><table>${[1, 2, 3, 4, 5, 6, 0].map(i => `<tr><th>${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i]}</th><td>${workoutLine(WEEK[i], p)}</td></tr>`).join('')}</table></details><p class="sm mut">Stop for chest pain, dizziness or sharp joint pain, and see a doctor.</p>
       <h2>What to eat</h2><table>${MEALS[S.profile.diet].map(m => `<tr><th>${m[0]}</th><td>${m[1]}<br><span class="mut sm">or ${m[2].toLowerCase()}</span></td></tr>`).join('')}</table><p>Half the plate vegetables, a quarter protein, a quarter carbs. Keep sweets out of the house instead of resisting them.</p>${S.set.key ? '<button data-a="ask" data-v="Plan tomorrow\u2019s meals for me from my targets and diet. Ask what I have at home first.">Plan meals with the coach</button>' : ''}
       <h2>Skin</h2><table><tr><th>Morning</th><td>Gentle cleanser, light moisturiser, broad-spectrum sunscreen SPF 30 or higher</td></tr><tr><th>Night</th><td>Gentle cleanser, moisturiser</td></tr><tr><th>${n >= 8 ? 'Now' : 'From day 8'}</th><td>If you get acne: a pea-size layer of adapalene 0.1% at night, twice a week at first. Not if pregnant or trying to be.</td></tr></table><p class="sm mut">Skin needs 8 to 12 weeks to show change. See a dermatologist for painful, scarring or spreading problems.</p>`;
   },
@@ -358,7 +363,7 @@ function context() {
   }
   return `Name: ${p.name}. Age ${p.age}, ${p.cm} cm, ${t.kg} kg, goal ${p.goal} kg. Diet: ${{ meat: 'eats meat', egg: 'vegetarian plus eggs', veg: 'vegetarian, no eggs' }[p.diet]}. Target role: ${p.role || 'undecided'}. Why: ${p.why}
 Calorie target: ${t.kcal ? `${t.kcal} kcal, ${t.prot} g protein` : 'none, health condition declared; do not give calorie numbers'}. Wake time ${p.wake}.
-${waiting() ? `The plan has not started. Day 1 is ${nice(S.start)}; until then help with phone locks, sleep and rest. ` : `Today is day ${n} of ${planDays()}, week ${Math.floor((n - 1) / 7) + 1}. `}It ends ${nice(PLAN.end)}. Phase ${ph.name}: ${ph.walk} min walks, ${ph.sets} strength sets Mon/Wed/Fri, focus minutes today: ${minsToday()}.
+${waiting() ? `The plan has not started. Day 1 is ${nice(S.start)}; until then help with phone locks, sleep and rest. ` : `Today is day ${n} of ${planDays()}, week ${Math.floor((n - 1) / 7) + 1}. `}It ends ${nice(PLAN.end)}. Phase ${ph.name}: today's workout: ${workoutLine()}; strength is ${ph.sets} sets on Mon/Wed/Fri, no jumping, focus minutes today: ${minsToday()}.
 ${searchWeek() >= 0 ? `Work stage: job search week ${searchWeek() + 1}, ${Object.values(S.jobs.apps).reduce((a, b) => a + b, 0)} sent in total.` : `Work stage: finishing lamp, a TypeScript AI agent builder whose agents run in Docker containers. ${deadline()} The only work instruction is to finish lamp by then. Don't set minute targets, weekly goals or extra tasks, and don't push job applications. They are planning and building lamp themselves, so don't plan it for them unless they ask. The goal is also to understand the code, so give hints before answers.`}
 ${days.join('\n')}${S.set.share ? `\nUrges, last 10: ${S.urges.slice(-10).map(u => `${u.trigger} (${u.res})`).join(', ') || 'none'}` : ''}`;
 }

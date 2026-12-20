@@ -13,19 +13,30 @@ export const PHASES = [
 export const HABITS = [
   { id: 'wake', name: 'Up on time, then daylight', full: () => 'Out of bed at your wake time, 10 minutes outside', min: 'Up within an hour of it, open a window' },
   { id: 'phone', name: 'Phone sleeps outside the bedroom', full: () => 'Charging in another room, 60 minutes before bed', min: 'Charging across the room, face down' },
-  { id: 'move', name: 'Train or walk', full: (p, strength) => strength ? `Strength session, ${p.sets} sets each` : `${p.walk} minute walk`, min: '10 minutes of walking, any pace' },
+  { id: 'move', name: 'Train or walk', full: (p, workout) => workout, min: '10 minutes of walking, any pace' },
   { id: 'food', name: 'Eat to plan', full: () => 'Protein at every meal, no sugary drinks, inside your target', min: 'Two planned meals with protein' },
   { id: 'skin', name: 'Skin, morning and night', full: () => 'Morning: wash, moisturise, sunscreen. Night: wash, moisturise', min: 'Wash and moisturise once' },
-  { id: 'work', name: 'Deep work', full: (p, strength, work) => work, min: '10 minutes, one task' },
+  { id: 'work', name: 'Deep work', full: (p, workout, work) => work, min: '10 minutes, one task' },
   { id: 'mind', name: 'Read and write', full: () => '10 pages, use the day\u2019s word, write two lines', min: 'Read one page' },
 ];
 
-export const WORKOUT = [
-  ['Squat to a chair', '8 to 12', 'Next step: slow lowering, then hold a loaded backpack'],
-  ['Push-up, hands on a table', '6 to 12', 'Next step: lower surface, then the floor'],
-  ['Backpack row', '10 to 12 each side', 'Next step: add books or water bottles'],
-  ['Glute bridge', '12 to 15', 'Next step: one leg at a time'],
-  ['Plank', '20 to 45 seconds', 'Next step: add 5 seconds a session'],
+// One plan per weekday, Sunday first. walk is a share of the phase's walking minutes. No jumping, to protect the knees.
+const ROW = ['Backpack row', '10 each side', 'One hand on a chair, pull the bag to your hip'];
+const STRENGTH_A = [
+  ['Squat to a chair', '8 to 12', 'Sit back, touch the chair, stand up. Too easy? Hold the backpack'],
+  ['Push-up, hands on a table', '6 to 12', 'Body straight. Too easy? Use a lower surface'],
+  ROW,
+  ['Glute bridge', '12 to 15', 'On your back, lift your hips, hold 1 second'],
+  ['Plank', '20 to 45 seconds', 'Knees on the floor is fine. Keep breathing'],
+];
+export const WEEK = [
+  { name: 'Easy walk and stretch', kind: 'rounds', sets: 1, walk: .5, moves: [['Calf stretch on a wall', '30 seconds each side', 'Heel stays down'], ['Hip flexor stretch', '30 seconds each side', 'One knee on a pillow'], ['Hamstring stretch', '30 seconds each side', 'Heel on a low step, back straight'], ['Chest stretch in a doorway', '30 seconds', 'Arms on the frame, lean gently']] },
+  { name: 'Strength A', kind: 'sets', walk: .5, moves: STRENGTH_A },
+  { name: 'Brisk walk', walk: 1, moves: [] },
+  { name: 'Strength B', kind: 'sets', walk: .5, moves: [['Step-up on a low step', '8 each side', 'Use a sturdy step and hold a wall'], ['Backpack press overhead', '8 to 12', 'Light bag, stomach tight'], ['Backpack deadlift', '10 to 12', 'Push hips back, flat back, bag close to your legs'], ROW, ['Dead bug', '6 each side', 'On your back, lower the opposite arm and leg slowly']] },
+  { name: 'Low-impact cardio', kind: 'rounds', walk: .5, moves: [['March on the spot', '40 seconds', 'Knees high, swing your arms'], ['Side steps with punches', '40 seconds', 'Stay light, no jumping'], ['Squat to a chair', '40 seconds', 'Steady pace'], ['Standing knee to elbow', '40 seconds', 'Change sides each time']] },
+  { name: 'Strength A', kind: 'sets', walk: .5, moves: STRENGTH_A },
+  { name: 'Long walk', walk: 1.5, moves: [] },
 ];
 
 export const MEALS = {
