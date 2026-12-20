@@ -1,4 +1,5 @@
 import { PHASES, HABITS, WORKOUT, MEALS, JOB_WEEKS, LOCKS, TRIGGERS, PRINCIPLES, WORDS } from './content.js';
+import { merge, portable, same, connect, syncOnce } from './sync.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6,10 +7,42 @@ const KEY = 'stoa';
 const blank = () => ({ v: 1, profile: null, start: null, days: {}, weights: [], urges: [], rules: [], jobs: { done: {}, apps: {} }, locks: {}, chat: [], jobplan: '', set: { key: '', model: 'anthropic/claude-sonnet-5.5', share: false }, timer: null });
 let S = blank();
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* unreadable storage: start clean */ }
+// cfg = this device's sync login. base = the last copy both sides agreed on, always saved together with S.
+let cfg = null, base = null;
+function loadSync() { try { cfg = JSON.parse(localStorage.getItem('stoa-sync')); base = JSON.parse(localStorage.getItem('stoa-base')); } catch { cfg = base = null; } }
+loadSync();
 let tab = 'today', busy = false, tick = null;
 
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('Could not save. Export a backup in Settings.'); }
+function store() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); if (base) localStorage.setItem('stoa-base', JSON.stringify(base)); } catch { toast('Could not save. Export a backup in Settings.'); }
+}
+function save() { store(); if (cfg) later(8000); }
+
+// ---------- sync ----------
+let syncing = false, syncTimer = null, syncNote = '';
+const later = ms => { clearTimeout(syncTimer); syncTimer = setTimeout(() => sync(), ms); };
+const typing = () => $('#dlg').open || [...document.querySelectorAll('#main input:not([type=checkbox]):not([type=file]),#main textarea')].some(e => e.value !== e.defaultValue) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+async function sync(loud) {
+  if (!cfg) return;
+  if (syncing || busy) return later(3000);
+  syncing = true; const using = cfg; let changed = false;
+  try {
+    await syncOnce(cfg, theirs => {
+      if (cfg !== using) return null;
+      const mine = portable(S);
+      if (theirs) {
+        // Clone, because merge returns parts of theirs. Sharing them with base would hide later edits.
+        const m = portable(merge(base, mine, theirs)); changed ||= !same(m, mine);
+        S = { ...S, ...m }; base = theirs; store();
+      }
+      return S.profile ? portable(S) : null;
+    }, out => { if (cfg === using) { base = out; store(); } });
+    if (cfg !== using) return;
+    syncNote = `Last synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; if (loud) toast('Synced.');
+    if (changed && !typing()) render();
+  } catch (e) {
+    syncNote = e instanceof TypeError ? 'Offline. Changes are saved here and will sync later.' : e.message; if (loud) toast(syncNote);
+  } finally { syncing = false; const n = $('#sn'); if (n) n.textContent = syncNote; }
 }
 function toast(t) { const e = $('#toast'), dl = $('#dlg'); (dl.open ? dl : document.body).append(e); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 3200); }
 
@@ -119,12 +152,21 @@ const V = {
       <form data-f="chat"><label><span>Message</span><textarea name="q" required maxlength="4000"></textarea></label><div class="row"><button class="go" ${busy ? 'disabled' : ''}>${busy ? 'Thinking\u2026' : 'Send'}</button>${S.chat.length ? '<button type="button" data-a="clearchat">Clear chat</button>' : ''}</div></form>
       <p class="sm mut">An AI coach, not a therapist or doctor. If you might hurt yourself, contact local emergency services or find a helpline at <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>. In India, Tele-MANAS is 14416.</p>`;
   },
+  sync() {
+    const back = `<button type="button" data-a="tab" data-v="${S.profile ? 'settings' : 'today'}">Back</button>`;
+    if (cfg) return `<h1>Sync</h1><p>On, through your private repository ${esc(cfg.repo)}.</p><p class="mut" id="sn">${esc(syncNote || 'Waiting for the first sync.')}</p><div class="row"><button class="go" data-a="syncnow">Sync now</button><button data-a="syncoff">Turn off here</button>${back}</div>`;
+    return `<h1>Sync your devices</h1><p class="mut">Your progress is encrypted on this device, then saved as one file in your private GitHub repository. Your journal, urge log and coach chats are included. Your OpenRouter key is not.</p>
+      <form data-f="sync"><label><span>GitHub token</span><input name="token" type="password" autocomplete="off" required placeholder="github_pat_\u2026"></label><p class="sm mut">On GitHub: Settings > Developer settings > Fine-grained tokens. Choose only the stoa-sync repository, with Contents set to Read and write.</p>
+      <label><span>Sync passphrase, the same on every device</span><input name="pass" type="password" autocomplete="off" minlength="12" required></label><p class="sm mut">At least 12 characters. Nobody can recover it. If you lose it, the synced file can\u2019t be opened, but each device keeps its own copy.</p>
+      <div class="row"><button class="go">Connect</button>${back}</div></form>`;
+  },
   settings() {
     const s = S.set;
     return `<h1>Settings</h1><form data-f="set"><label><span>OpenRouter key</span><input name="key" type="password" autocomplete="off" value="${esc(s.key)}" placeholder="sk-or-\u2026"></label><p class="sm mut">Stored only on this device and sent only to OpenRouter. Make a separate key for Stoa with a small credit limit.</p>
       <label><span>Model</span><input name="model" list="models" value="${esc(s.model)}" required><datalist id="models"><option value="anthropic/claude-sonnet-5.5"><option value="anthropic/claude-haiku-5.5"><option value="anthropic/claude-opus-5.5"><option value="openrouter/free"></datalist></label>
       <label class="ck"><input type="checkbox" name="share" ${s.share ? 'checked' : ''}><span>Let the coach see my urge and slip log<br><span class="sm mut">Off by default. When on, it goes to OpenRouter and the model provider with your messages.</span></span></label><button class="go">Save settings</button></form>
-      <h2>Backup</h2><p class="mut">Everything lives on this device. Export weekly. The backup leaves out your key but includes your journal.</p><div class="row"><button data-a="export">Export backup</button><button data-a="import">Restore backup</button><input id="file" type="file" accept="application/json,.json" hidden></div>
+      <h2>Sync</h2><p class="mut">${cfg ? esc(syncNote || 'On.') : 'Off. Your progress is only on this device.'}</p><div class="row"><button data-a="tab" data-v="sync">${cfg ? 'Manage sync' : 'Set up sync'}</button></div>
+      <h2>Backup</h2><p class="mut">Export weekly, even with sync on. The backup leaves out your key but includes your journal.</p><div class="row"><button data-a="export">Export backup</button><button data-a="import">Restore backup</button><input id="file" type="file" accept="application/json,.json" hidden></div>
       <h2>Phone</h2><div class="row"><button data-a="tab" data-v="locks">Phone locks</button></div>
       <h2>Profile</h2><div class="row"><button data-a="profile">Edit profile</button><button data-a="wipe">Delete everything</button></div>`;
   },
@@ -134,6 +176,7 @@ function onboard() {
   const p = S.profile || {}, v = (k, d = '') => esc(p[k] ?? d), sel = (k, x) => p[k] === x ? 'selected' : '';
   $('#top').innerHTML = ''; $('#nav').innerHTML = '';
   $('#main').innerHTML = `<h1>${S.profile ? 'Your profile' : 'Start where you are'}</h1><p class="mut">Thirty days, seven daily habits, and a smaller version of each for bad days. It can\u2019t promise you a result. It can make the right day much easier to repeat.</p>
+    ${S.profile ? '' : '<div class="row"><button data-a="tab" data-v="sync">I already use Stoa on another device</button></div>'}
     <form data-f="profile"><label><span>What should I call you?</span><input name="name" required maxlength="40" value="${v('name')}"></label>
     <div class="two"><label><span>Age</span><input name="age" type="number" inputmode="numeric" min="13" max="100" required value="${v('age')}"></label>
     <label><span>Sex, for energy needs</span><select name="sex"><option value="m" ${sel('sex', 'm')}>Male</option><option value="f" ${sel('sex', 'f')}>Female</option><option value="x" ${sel('sex', 'x')}>Prefer not to say</option></select></label>
@@ -158,7 +201,10 @@ function chart(w) {
 const md = s => esc(s).replace(/^#{1,4} (.+)$/gm, '<b>$1</b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^[*-] /gm, '\u2022 ');
 
 function render(top) {
-  if (!S.profile) return onboard();
+  if (!S.profile) {
+    if (tab !== 'sync') return onboard();
+    $('#top').innerHTML = $('#nav').innerHTML = ''; $('#main').innerHTML = V.sync(); return;
+  }
   $('#top').innerHTML = `<b>Stoa</b><button data-a="tab" data-v="settings" aria-label="Settings">Settings</button><button class="urge" data-a="urge">Urge</button>`;
   $('#nav').innerHTML = [['today', 'Today'], ['body', 'Body'], ['work', 'Work'], ['mind', 'Mind'], ['coach', 'Coach']].map(([k, t]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ''}>${t}</button>`).join('');
   $('#main').innerHTML = V[tab]();
@@ -295,7 +341,10 @@ function ics() {
 }
 
 // ---------- events ----------
+function dropSync() { clearTimeout(syncTimer); cfg = base = null; syncNote = ''; localStorage.removeItem('stoa-sync'); localStorage.removeItem('stoa-base'); }
 const A = {
+  syncnow() { sync(true); },
+  syncoff() { if (confirm('Stop syncing on this device? Your progress stays here.')) { dropSync(); render(); } },
   tab(v) { tab = v; render(true); },
   hab(v, b) { const h = day().h, n = +b.dataset.n; if (h[v] === n) delete h[v]; else { h[v] = n; delete day().skip?.[v]; } save(); render(); },
   skip(v) { skipAsk(v); },
@@ -321,12 +370,23 @@ const A = {
   export() { giveFile(`stoa-backup-${today()}.json`, 'application/json', JSON.stringify({ ...S, set: { ...S.set, key: '' } })); },
   import() { $('#file').click(); },
   profile() { onboard(); scrollTo(0, 0); },
-  wipe() { if (confirm('Delete all progress, notes and your key from this device? This can\u2019t be undone.')) { localStorage.removeItem(KEY); S = blank(); tab = 'today'; render(true); } },
+  wipe() { if (confirm('Delete all progress, notes and your key from this device? This can\u2019t be undone.' + (cfg ? ' The encrypted copy in your stoa-sync repository stays until you delete it on GitHub.' : ''))) { dropSync(); localStorage.removeItem(KEY); S = blank(); tab = 'today'; render(true); } },
 };
 const F = {
+  async sync(f, el) {
+    const b = el.querySelector('.go'); b.disabled = true; b.textContent = 'Connecting\u2026';
+    try {
+      const token = f.get('token').trim(), next = { token, pass: f.get('pass'), repo: await connect(token) };
+      const before = S; cfg = next; base = null; let fail = null;
+      await sync(); if (/passphrase|token|error|refused|newer|Offline|reached/.test(syncNote)) fail = syncNote;
+      if (fail) { dropSync(); S = before; throw new Error(fail); }
+      localStorage.setItem('stoa-sync', JSON.stringify(cfg)); store(); navigator.storage?.persist?.();
+      if (S.profile) { tab = 'today'; render(true); toast('Sync is on.'); } else { tab = 'today'; render(true); toast('Connected. No progress found yet, so start here.'); }
+    } catch (e) { failed(e instanceof TypeError ? new Error('Can\u2019t reach GitHub. Check your internet.') : e); b.disabled = false; b.textContent = 'Connect'; }
+  },
   rule(f) { S.rules.push({ id: 'r' + Date.now(), name: f.get('name').trim(), from: today() }); save(); render(); toast('Rule added. It counts from today.'); },
   weight(f) { const kg = +f.get('kg'), k = today(); S.weights = S.weights.filter(w => w.d !== k).concat({ d: k, kg }); save(); render(); toast('Logged.'); },
-  note(f) { const d = day(); d.word = f.get('word'); d.note = f.get('note'); save(); toast('Saved.'); },
+  note(f, el) { const d = day(); for (const k of ['word', 'note']) { const i = el.elements[k]; if (i.value !== i.defaultValue) { d[k] = i.value; i.defaultValue = i.value; } } save(); toast('Saved.'); },
   chat(f) { ask(f.get('q').trim()); },
   set(f) { S.set = { key: f.get('key').trim(), model: f.get('model').trim(), share: f.has('share') }; save(); toast('Settings saved.'); },
   skip(f) { const file = f.get('photo'), has = file?.size > 0; if (!has && !f.has('nophoto')) return toast('Add a photo, or tick the box if it can\u2019t be photographed.'); skipSend(f.get('why').trim(), has ? file : null); },
@@ -341,7 +401,7 @@ const F = {
   },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b); });
-document.addEventListener('submit', e => { const f = e.target.dataset.f; if (f) { e.preventDefault(); F[f](new FormData(e.target)); } });
+document.addEventListener('submit', e => { const f = e.target.dataset.f; if (f) { e.preventDefault(); F[f](new FormData(e.target), e.target); } });
 document.addEventListener('change', async e => {
   const c = e.target.dataset.c;
   if (c === 'lock') { S.locks[e.target.value] = e.target.checked; save(); }
@@ -352,9 +412,19 @@ document.addEventListener('change', async e => {
   }
 });
 $('#dlg').addEventListener('close', () => { clearInterval(urgeTick); skipping = null; });
+// Another tab saved: take its copy, so a stale tab can't push old data.
+addEventListener('storage', e => {
+  if (![KEY, 'stoa-sync', 'stoa-base'].includes(e.key) && e.key !== null) return;
+  try { S = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return; }
+  loadSync(); if (!typing()) render();
+});
+addEventListener('online', () => sync());
+document.addEventListener('visibilitychange', () => sync());
+setInterval(() => { if (!document.hidden) sync(); }, 60000);
 let seen = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.profile && today() !== seen) { seen = today(); render(true); } });
 
 render();
 if (S.profile && location.hash === '#urge') { history.replaceState(null, '', location.pathname); urge(); }
+sync();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
