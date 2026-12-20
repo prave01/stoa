@@ -1,0 +1,95 @@
+// All static plan content. Edit freely: nothing here holds personal data.
+export const PHASES = [
+  { name: 'Clear', from: 1, to: 7, line: 'Lock the phone down, fix sleep, walk daily. Nothing heroic.', walk: 20, sets: 2, focus: 25, apps: 0 },
+  { name: 'Build', from: 8, to: 14, line: 'Same base, more load. Strength gets a third set, work gets a second block.', walk: 30, sets: 3, focus: 50, apps: 1 },
+  { name: 'Push', from: 15, to: 21, line: 'The novelty is gone by now. This is the week that counts.', walk: 40, sets: 3, focus: 90, apps: 2 },
+  { name: 'Prove', from: 22, to: 30, line: 'Run the full standard and decide what you keep for the next 30.', walk: 45, sets: 4, focus: 120, apps: 3 },
+];
+
+// full(p) is the standard for the phase, min is the bad-day version.
+export const HABITS = [
+  { id: 'wake', name: 'Up on time, then daylight', full: () => 'Out of bed at your wake time, 10 minutes outside', min: 'Up within an hour of it, open a window' },
+  { id: 'phone', name: 'Phone sleeps outside the bedroom', full: () => 'Charging in another room, 60 minutes before bed', min: 'Charging across the room, face down' },
+  { id: 'move', name: 'Train or walk', full: (p, strength) => strength ? `Strength session, ${p.sets} sets each` : `${p.walk} minute walk`, min: '10 minutes of walking, any pace' },
+  { id: 'food', name: 'Eat to plan', full: () => 'Protein at every meal, no sugary drinks, inside your target', min: 'Two planned meals with protein' },
+  { id: 'skin', name: 'Skin, morning and night', full: () => 'Morning: wash, moisturise, sunscreen. Night: wash, moisturise', min: 'Wash and moisturise once' },
+  { id: 'work', name: 'Deep work', full: p => `${p.focus} minutes on job skills, phone in another room`, min: '10 minutes, one task' },
+  { id: 'mind', name: 'Read and write', full: () => '10 pages, use the day\u2019s word, write two lines', min: 'Read one page' },
+];
+
+export const WORKOUT = [
+  ['Squat to a chair', '8 to 12', 'Next step: slow lowering, then hold a loaded backpack'],
+  ['Push-up, hands on a table', '6 to 12', 'Next step: lower surface, then the floor'],
+  ['Backpack row', '10 to 12 each side', 'Next step: add books or water bottles'],
+  ['Glute bridge', '12 to 15', 'Next step: one leg at a time'],
+  ['Plank', '20 to 45 seconds', 'Next step: add 5 seconds a session'],
+];
+
+export const MEALS = {
+  veg: [['Breakfast', 'Greek yogurt or thick curd with oats and fruit', 'Besan or moong chilla with curd'], ['Lunch', 'Big bowl of dal or chana, vegetables, one fist of rice', 'Rajma, salad, two rotis'], ['Snack', 'Roasted chana or a glass of milk', 'Fruit and a handful of nuts'], ['Dinner', 'Paneer or tofu with a plate of vegetables', 'Soya chunk curry, vegetables, one roti']],
+  egg: [['Breakfast', 'Three-egg omelette with vegetables, one toast', 'Boiled eggs, oats, fruit'], ['Lunch', 'Dal or chana, vegetables, one fist of rice', 'Egg curry, salad, two rotis'], ['Snack', 'Curd, or roasted chana', 'Fruit and a handful of nuts'], ['Dinner', 'Paneer or tofu with vegetables', 'Egg bhurji, vegetables, one roti']],
+  meat: [['Breakfast', 'Three-egg omelette with vegetables, one toast', 'Curd with oats and fruit'], ['Lunch', 'Palm-and-a-half of chicken or fish, vegetables, one fist of rice', 'Chicken curry with little oil, salad, two rotis'], ['Snack', 'Curd, or roasted chana', 'Fruit and a boiled egg'], ['Dinner', 'Fish or chicken with a plate of vegetables', 'Dal, eggs, vegetables, one roti']],
+};
+
+export const JOB_WEEKS = [
+  ['Pick and prepare', ['Choose one role title and save 15 real job posts for it', 'List the 5 skills that repeat across them', 'Pick one project that shows 3 of those skills', 'Rewrite your CV to one page, with results in numbers']],
+  ['Build the proof', ['Ship a rough working version of the project', 'Write a README: the problem, your decisions, the result', 'Update LinkedIn and GitHub to match the role', 'Message 5 people who already do this job']],
+  ['Get in front of people', ['Send 2 tailored applications a day', 'Ask for 1 referral a day', 'Practise 1 interview question a day out loud', 'Record yourself telling your project story in 2 minutes']],
+  ['Interview and adjust', ['Send 3 tailored applications a day', 'Do 2 mock interviews', 'Under 1 reply in 20? Rewrite the top third of the CV', 'Prepare a salary range from real listings']],
+];
+
+export const LOCKS = [
+  ['filter', 'Block adult sites', 'Settings > Screen Time > Content & Privacy Restrictions. Turn it on, then App Store, Media, Web & Games > Web Content > Limit Adult Websites. Add your own problem sites under Never Allow.'],
+  ['code', 'Give the passcode away', 'Settings > Screen Time > Lock Screen Time Settings. Have someone you trust type the code and keep it. If you know the code, you have a speed bump and not a lock.'],
+  ['install', 'Stop new installs', 'In the same restrictions, under iTunes & App Store Purchases, set Installing Apps to Don\u2019t Allow. This closes the new-browser loophole.'],
+  ['limits', 'Cap the feeds', 'Screen Time > App Limits. Put Instagram, YouTube, X, Reddit and similar on 20 minutes a day total, with Block at End of Limit on.'],
+  ['down', 'Set Downtime', 'Screen Time > Downtime, from one hour before bed to one hour after waking. Then open Always Allowed and add Phone, Messages, Gmail, WhatsApp, Maps and Stoa, so those keep working. If Stoa isn\u2019t listed there, add Safari.'],
+  ['pause', 'Add the pause screen', 'Shortcuts > Automation > + > App > choose your worst app > Is Opened > Run Immediately. Add the action Open URLs and paste the pause link below.'],
+  ['charger', 'Move the charger', 'Put it outside the bedroom tonight and use any cheap alarm clock. For most people this is the strongest item on the list.'],
+  ['laptop', 'Close the laptop gap', 'Set your home router or laptop DNS to a family filter such as 1.1.1.3 (Cloudflare for Families). Use screens in shared rooms after dark.'],
+  ['person', 'Tell one person', 'Pick someone safe. Send: "I\u2019m cutting out porn and fixing my habits for 30 days. Can I text you when it\u2019s hard?"'],
+];
+
+export const TRIGGERS = ['Bored', 'Lonely', 'Stressed', 'Tired', 'In bed with phone', 'Scrolling', 'After rejection', 'No reason I can see'];
+
+export const PRINCIPLES = [
+  ['Split the world in two', 'Some things are yours to control, most are not. Epictetus opens his handbook with this.', 'Write one worry. Cross out the part you can\u2019t control and act on the rest.'],
+  ['Design beats willpower', 'You will do what is easy to reach. So move things.', 'Put one temptation further away and one good habit closer.'],
+  ['An urge is a wave', 'It builds, peaks and drops whether or not you obey it.', 'Next urge, only watch it. Where in your body is it?'],
+  ['Act like the person first', 'Aristotle held that we become just by doing just acts.', 'Do one thing today the way the future you would do it.'],
+  ['Never miss twice', 'One miss is an accident. Two starts a new pattern.', 'Find what you missed yesterday and do that first.'],
+  ['The obstacle is material', 'Marcus Aurelius wrote that what stands in the way becomes the way.', 'Name today\u2019s obstacle and the skill it trains.'],
+  ['Review without cruelty', 'Seneca examined his day each night and then forgave himself.', 'Tonight: what went well, what didn\u2019t, what changes.'],
+  ['Make it smaller', 'A two-minute start beats a two-hour plan.', 'Cut your hardest task down to its first two minutes.'],
+  ['Attention is your life', 'What you attend to is what you experience. William James said as much.', 'One meal today with no screen.'],
+  ['Choose your discomfort', 'Training hurts and so does regret. Only one of them pays.', 'Do the thing you\u2019ve been avoiding before noon.'],
+  ['Feelings are weather', 'You can feel awful and still lace your shoes.', 'Say "I\u2019m having the thought that..." before a harsh thought.'],
+  ['Tell the truth early', 'Small lies to yourself cost the most.', 'Log today exactly as it happened.'],
+  ['Compare with yesterday', 'Someone else\u2019s highlight is not your baseline.', 'List two things you do now that you didn\u2019t on day 1.'],
+  ['Love what happens', 'Nietzsche called it amor fati: use all of it and waste none.', 'Take one bad event and write what it made possible.'],
+  ['Rest is part of work', 'Sleep is when training and learning settle in.', 'Be in bed 30 minutes earlier tonight.'],
+  ['Do less, better', 'Marcus again: ask at every moment, is this necessary?', 'Delete one thing from today\u2019s list.'],
+  ['Courage is a habit', 'You don\u2019t wait to feel brave. You practise at small sizes.', 'Send the message you\u2019ve been putting off.'],
+  ['Remember you will die', 'Memento mori is there to sharpen the day, not darken it.', 'If this were your last December, what would you stop doing?'],
+  ['Connection beats isolation', 'Shame grows in private and shrinks when spoken.', 'Call someone. Don\u2019t text.'],
+  ['Know your why', 'Nietzsche: whoever has a why can bear almost any how.', 'Reread the reason you wrote on day 1. Edit it if it\u2019s changed.'],
+  ['Keep promises small', 'Self-trust is built from kept promises, so make them keepable.', 'Promise yourself one thing today and do it within the hour.'],
+  ['Be a beginner', 'Epictetus: to improve, be content to look foolish.', 'Ask a question you\u2019re embarrassed to ask.'],
+  ['Walk on it', 'Many problems soften at walking pace.', 'Take today\u2019s problem outside, with no headphones.'],
+  ['Do it unseen', 'Good work nobody applauds is the real test.', 'Do one useful thing and tell no one.'],
+  ['Want less', 'Epicurus: if little isn\u2019t enough for you, nothing will be.', 'Skip one purchase or one scroll and notice what follows.'],
+  ['Speak with care', 'Clear words come from clear thinking.', 'Explain your project in three sentences, out loud.'],
+  ['Be useful', 'Marcus thought people exist for one another.', 'Help someone with something that takes ten minutes.'],
+  ['Leave margin', 'A plan with no slack breaks on the first bad day.', 'Keep one hour empty today.'],
+  ['Gratitude is accuracy', 'The mind overcounts threats. This corrects the count.', 'Write three specific things that went right.'],
+  ['Begin again', 'The skill is the return, and you can use it any hour.', 'Choose the three habits you\u2019ll carry for the next 30 days.'],
+];
+
+export const WORDS = [
+  ['Resolute', 'firmly determined', 'She stayed resolute after the third rejection.'], ['Equanimity', 'calm under pressure', 'He took the criticism with equanimity.'], ['Candid', 'honest and direct', 'Let me be candid about the delay.'], ['Pragmatic', 'focused on what works', 'We need a pragmatic fix by Friday.'], ['Deliberate', 'done on purpose, with care', 'Make a deliberate choice about your evenings.'],
+  ['Tenacious', 'refusing to let go', 'A tenacious researcher found the bug.'], ['Nuance', 'a small but important difference', 'The summary misses the nuance.'], ['Articulate', 'to express clearly', 'Can you articulate the problem in one line?'], ['Temperance', 'moderation, self-restraint', 'Temperance is easier with an empty cupboard.'], ['Concise', 'short and complete', 'Keep the update concise.'],
+  ['Discern', 'to see a difference clearly', 'Learn to discern hunger from boredom.'], ['Mitigate', 'to make less severe', 'We added tests to mitigate the risk.'], ['Candour', 'the quality of being frank', 'I appreciate your candour.'], ['Fortitude', 'strength through hardship', 'It took fortitude to start over.'], ['Salient', 'most important or noticeable', 'What are the salient points?'],
+  ['Leverage', 'to use for greater effect', 'Leverage what you already know.'], ['Ephemeral', 'lasting a short time', 'The urge is ephemeral.'], ['Rigour', 'thoroughness and exactness', 'The analysis lacks rigour.'], ['Ambivalent', 'having mixed feelings', 'I\u2019m ambivalent about moving.'], ['Catalyst', 'something that triggers change', 'That talk was a catalyst.'],
+  ['Conviction', 'a firmly held belief', 'Present it with conviction.'], ['Humility', 'an accurate view of your limits', 'Humility makes you easy to teach.'], ['Scrutinise', 'to examine closely', 'Scrutinise the contract first.'], ['Autonomy', 'the freedom to direct yourself', 'The role offers real autonomy.'], ['Superfluous', 'more than is needed', 'Cut the superfluous slides.'],
+  ['Cogent', 'clear and convincing', 'She made a cogent case.'], ['Diligent', 'careful and hardworking', 'Diligent notes saved us a week.'], ['Reciprocity', 'mutual give and take', 'Networking runs on reciprocity.'], ['Lucid', 'easy to understand', 'A lucid explanation helps everyone.'], ['Perennial', 'lasting or always returning', 'Focus is a perennial problem.'],
+];
