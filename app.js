@@ -1,4 +1,4 @@
-import { PHASES, HABITS, WORKOUT, MEALS, PROJECT, SEARCH_WEEKS, SESSION, LOCKS, TRIGGERS, PRINCIPLES, WORDS } from './content.js';
+import { PLAN, PHASES, HABITS, WORKOUT, MEALS, PROJECT, SEARCH_WEEKS, SESSION, LOCKS, TRIGGERS, PRINCIPLES, WORDS } from './content.js';
 import { merge, portable, same, connect, syncOnce } from './sync.js';
 
 const $ = s => document.querySelector(s);
@@ -33,7 +33,7 @@ async function sync(loud) {
       if (theirs) {
         // Clone, because merge returns parts of theirs. Sharing them with base would hide later edits.
         const m = portable(merge(base, mine, theirs)); changed ||= !same(m, mine);
-        S = { ...S, ...m }; base = theirs; store();
+        S = { ...S, ...m }; fixStart(); base = theirs; store();
       }
       return S.profile ? portable(S) : null;
     }, out => { if (cfg === using) { base = out; store(); } });
@@ -52,6 +52,11 @@ const today = () => iso(new Date(Date.now() - 3 * 36e5));
 const noon = k => new Date(k + 'T12:00:00');
 const plus = (k, n) => { const d = noon(k); d.setDate(d.getDate() + n); return iso(d); };
 const dayNo = (k = today()) => Math.max(1, Math.round((noon(k) - noon(S.start)) / 864e5) + 1);
+const span = (a, b) => Math.round((noon(b) - noon(a)) / 864e5) + 1;
+// Everyone on this plan counts from the same day 1, also on devices set up earlier.
+function fixStart() { if (S.profile && (today() <= PLAN.end || S.start < PLAN.start)) S.start = PLAN.start; }
+const planDays = () => S.start <= PLAN.end ? span(S.start, PLAN.end) : 30;
+const waiting = () => today() < S.start;
 const phase = (n = dayNo()) => PHASES.find(p => n <= p.to) || PHASES[3];
 // The job search has its own clock: it starts the day the project is marked finished.
 const searchWeek = () => S.jobs.searchFrom ? Math.min(3, Math.max(0, Math.floor((dayNo() - dayNo(S.jobs.searchFrom)) / 7))) : -1;
@@ -97,18 +102,22 @@ function targets() {
 // ---------- views ----------
 const V = {
   today() {
-    const n = dayNo(), p = phase(n), k = today(), d = S.days[k] || { h: {} };
-    const block = Math.floor((n - 1) / 30) * 30;
-    const past = Object.entries(S.days).filter(([, x]) => x.clean);
+    const n = dayNo(), p = phase(n), k = today(), d = S.days[k] || { h: {} }, len = planDays();
+    if (waiting()) {
+      const left = LOCKS.filter(l => !S.locks[l[0]]).length;
+      return `<h1>You start ${nice(S.start)}</h1><p class="mut">The plan runs to ${nice(PLAN.end)}, ${len} days. Nothing is counted before day 1.</p><h2>Get ready</h2><p>${left ? `${left} phone locks still open. Set them up now so they\u2019re working on day 1.` : 'Your phone locks are done.'}</p><button class="${left ? 'go' : ''}" data-a="tab" data-v="locks">Lock the phone</button><p>Then set your alarm, charge the phone outside the bedroom and sleep on time. The Urge button works already.</p>`;
+    }
+    const block = Math.floor((n - 1) / len) * len;
+    const past = Object.entries(S.days).filter(([dk, x]) => x.clean && dk >= S.start);
     const clean = past.filter(([, x]) => x.clean === 'yes').length;
-    const cells = Array.from({ length: 30 }, (_, i) => {
+    const cells = Array.from({ length: len }, (_, i) => {
       const dk = plus(S.start, block + i);
       return `<i class="${dk === k ? 'now' : ''}" style="--h:${Math.round(score(dk) * 100)}%"></i>`;
     }).join('');
     const y = plus(k, -1), missed = S.start <= y ? habitsOn(y).filter(h => !S.days[y]?.h[h.id]) : [];
     const locksLeft = LOCKS.filter(l => !S.locks[l[0]]).length;
-    return `<h1>Day ${n}${n <= 30 ? ' of 30' : ''}</h1><p class="mut">${p.name}. ${p.line}</p>
-      <div class="cols" role="img" aria-label="30 days, today at ${Math.round(score(k) * 100)} percent">${cells}</div>
+    return `<h1>Day ${n}${n <= len ? ` of ${len}` : ''}</h1><p class="mut">Week ${Math.floor((n - 1) / 7) + 1}: ${p.name}. ${p.line}</p>
+      <div class="cols" style="--n:${len}" role="img" aria-label="${len} days, today at ${Math.round(score(k) * 100)} percent">${cells}</div>
       <p class="sm mut">Each column is a day, filled by what you did. Today ${Math.round(score(k) * 100)}%.</p>
       ${locksLeft ? `<div class="note"><p>${locksLeft} phone locks still open. Do these first, because they work when your willpower doesn\u2019t.</p><button data-a="tab" data-v="locks">Lock the phone</button></div>` : ''}
       ${missed.length && missed.length <= 3 ? `<p>Missed yesterday: ${missed.map(h => esc(h.name.toLowerCase())).join('; ')}. Do it first today.</p>` : missed.length ? '<p>Yesterday got away from you. The bad-day versions are enough to restart.</p>' : ''}
@@ -157,7 +166,7 @@ const V = {
       <h2>Your own plan</h2>${S.jobplan ? `<div class="msg">${md(S.jobplan)}</div>` : `<p class="mut">The coach can write ${hunting ? 'a 4-week job search plan for your exact role' : 'a plan for finishing your project'}.</p>`}<button data-a="jobplan" ${busy ? 'disabled' : ''}>${busy ? 'Writing\u2026' : S.jobplan ? 'Write a new plan' : 'Write my plan'}</button>`;
   },
   mind() {
-    const i = (dayNo() - 1) % 30, [t, b, a] = PRINCIPLES[i], [w, m, u] = WORDS[i], d = S.days[today()] || {};
+    const i = dayNo() - 1, [t, b, a] = PRINCIPLES[i % PRINCIPLES.length], [w, m, u] = WORDS[i % WORDS.length], d = S.days[today()] || {};
     const old = Object.entries(S.days).filter(([k, x]) => x.note && k !== today()).sort().reverse().slice(0, 10);
     return `<h1>${t}</h1><p>${b}</p><p><b>Today:</b> ${a}</p><h2>${w}</h2><p>${m}<br><span class="mut">${u}</span></p>
       <form data-f="note"><label><span>Use it in a sentence about your own life</span><input name="word" maxlength="300" value="${esc(d.word)}"></label><label><span>What went well, what didn\u2019t, what changes tomorrow</span><textarea name="note" maxlength="3000">${esc(d.note)}</textarea></label><button class="go">Save</button></form>
@@ -195,7 +204,7 @@ const V = {
 function onboard() {
   const p = S.profile || {}, v = (k, d = '') => esc(p[k] ?? d), sel = (k, x) => p[k] === x ? 'selected' : '';
   $('#top').innerHTML = ''; $('#nav').innerHTML = '';
-  $('#main').innerHTML = `<h1>${S.profile ? 'Your profile' : 'Start where you are'}</h1><p class="mut">Thirty days, seven daily habits, and a smaller version of each for bad days. It can\u2019t promise you a result. It can make the right day much easier to repeat.</p>
+  $('#main').innerHTML = `<h1>${S.profile ? 'Your profile' : 'Start where you are'}</h1><p class="mut">Seven daily habits from ${nice(PLAN.start)} to ${nice(PLAN.end)}, with a smaller version of each for bad days. It can\u2019t promise you a result. It can make the right day much easier to repeat.</p>
     ${S.profile ? '' : '<div class="row"><button data-a="tab" data-v="sync">I already use Stoa on another device</button></div>'}
     <form data-f="profile"><label><span>What should I call you?</span><input name="name" required maxlength="40" value="${v('name')}"></label>
     <div class="two"><label><span>Age</span><input name="age" type="number" inputmode="numeric" min="13" max="100" required value="${v('age')}"></label>
@@ -209,7 +218,7 @@ function onboard() {
     <label><span>Why now? You\u2019ll read this during urges.</span><textarea name="why" required maxlength="600">${v('why')}</textarea></label>
     <label><span>When an urge hits, I will\u2026</span><input name="plan" required maxlength="160" value="${v('plan', 'leave the room without my phone and walk')}"></label>
     <label class="ck"><input type="checkbox" name="health" ${p.health ? 'checked' : ''}><span>I\u2019m pregnant, have had an eating disorder, or have diabetes, heart, kidney or other ongoing health problems</span></label>
-    <button class="go">${S.profile ? 'Save' : 'Start day 1'}</button></form>`;
+    <button class="go">${S.profile ? 'Save' : 'Save and continue'}</button></form>`;
 }
 
 function chart(w) {
@@ -313,11 +322,11 @@ function context() {
   }
   return `Name: ${p.name}. Age ${p.age}, ${p.cm} cm, ${t.kg} kg, goal ${p.goal} kg. Diet: ${{ meat: 'eats meat', egg: 'vegetarian plus eggs', veg: 'vegetarian, no eggs' }[p.diet]}. Target role: ${p.role || 'undecided'}. Why: ${p.why}
 Calorie target: ${t.kcal ? `${t.kcal} kcal, ${t.prot} g protein` : 'none, health condition declared; do not give calorie numbers'}. Wake time ${p.wake}.
-Day ${n}, phase ${ph.name}: ${ph.walk} min walks, ${ph.sets} strength sets Mon/Wed/Fri, focus minutes today: ${minsToday()}.
+${waiting() ? `The plan has not started. Day 1 is ${nice(S.start)}; until then help with phone locks, sleep and rest. ` : `Today is day ${n} of ${planDays()}, week ${Math.floor((n - 1) / 7) + 1}. `}It ends ${nice(PLAN.end)}. Phase ${ph.name}: ${ph.walk} min walks, ${ph.sets} strength sets Mon/Wed/Fri, focus minutes today: ${minsToday()}.
 ${searchWeek() >= 0 ? `Work stage: job search week ${searchWeek() + 1}, ${Object.values(S.jobs.apps).reduce((a, b) => a + b, 0)} sent in total.` : `Work stage: finishing lamp, a TypeScript AI agent builder whose agents run in Docker containers. ${deadline()} The only work instruction is to finish lamp by then. Don't set minute targets, weekly goals or extra tasks, and don't push job applications. Help cut scope. The goal is also to understand the code, so give hints before answers.`}
 ${days.join('\n')}${S.set.share ? `\nUrges, last 10: ${S.urges.slice(-10).map(u => `${u.trigger} (${u.res})`).join(', ') || 'none'}` : ''}`;
 }
-const SYSTEM = () => `You are the coach inside Stoa, a 30-day self-improvement app. Be strict about actions and kind about the person. Never shame. Be short: usually under 150 words, plain sentences, ending in one concrete next action. Use the data below and don't invent progress. Push back on excuses, but offer the bad-day version when someone is truly struggling. A slip is information: find the trigger and change the environment.
+const SYSTEM = () => `You are the coach inside Stoa, a self-improvement app. Be strict about actions and kind about the person. Never shame. Be short: usually under 150 words, plain sentences, ending in one concrete next action. Use the data below and don't invent progress. Push back on excuses, but offer the bad-day version when someone is truly struggling. A slip is information: find the trigger and change the environment.
 Limits: never promise results or a job. Never advise eating below the stated target, fasting for days, skipping sleep, drugs, or stopping medication. You are not a clinician: send medical questions to one. If the person mentions suicide, self-harm or being unsafe, drop the coaching, respond warmly, ask directly if they are safe now, and urge contacting local emergency services, someone nearby, or findahelpline.com (India: Tele-MANAS 14416). If compulsive use feels out of control, suggest a therapist trained in CBT or ACT. Never write sexual content.
 
 ${context()}`;
@@ -357,12 +366,12 @@ async function giveFile(name, type, text) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
 }
 function ics() {
-  const [h, m] = S.profile.wake.split(':').map(Number), base = h * 60 + m, d = plus(today(), 1);
+  const [h, m] = S.profile.wake.split(':').map(Number), base = h * 60 + m, d = [plus(today(), 1), PLAN.start].sort()[1], until = d <= PLAN.end ? `;UNTIL=${PLAN.end.replaceAll('-', '')}T235959` : '';
   const at = (off, min = 10) => { const t = ((base + off) % 1440 + 1440) % 1440, f = x => `${d.replaceAll('-', '')}T${String(Math.floor(x / 60)).padStart(2, '0')}${String(x % 60).padStart(2, '0')}00`; return [f(t), `PT${min}M`]; };
   let sun = d; while (noon(sun).getDay()) sun = plus(sun, 1);
   const ev = [['Up. Daylight for 10 minutes', ...at(0), 'FREQ=DAILY'], ['Deep work. Phone in another room', ...at(120, 25), 'FREQ=DAILY'], ['Close the day in Stoa', ...at(-600), 'FREQ=DAILY'], ['Phone out of the bedroom', ...at(-540), 'FREQ=DAILY'], ['Weigh in, export backup', at(5)[0].replace(d.replaceAll('-', ''), sun.replaceAll('-', '')), 'PT10M', 'FREQ=WEEKLY;BYDAY=SU']];
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stoa//EN', ...ev.flatMap((e, i) => ['BEGIN:VEVENT', `UID:stoa-${i}@local`, `DTSTAMP:${stamp}`, `DTSTART:${e[1]}`, `DURATION:${e[2]}`, `RRULE:${e[3]}`, `SUMMARY:${e[0]}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e[0]}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR', ''].join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stoa//EN', ...ev.flatMap((e, i) => ['BEGIN:VEVENT', `UID:stoa-${i}@local`, `DTSTAMP:${stamp}`, `DTSTART:${e[1]}`, `DURATION:${e[2]}`, `RRULE:${e[3]}${until}`, `SUMMARY:${e[0]}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e[0]}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR', ''].join('\r\n');
 }
 
 // ---------- events ----------
@@ -422,7 +431,7 @@ const F = {
   profile(f) {
     const p = Object.fromEntries(f); for (const k of ['age', 'cm', 'kg', 'goal']) p[k] = +p[k]; p.health = f.has('health');
     const low = 18.5 * (p.cm / 100) ** 2; if (p.goal < low) return toast(`That goal is below a healthy weight for your height. Choose ${Math.ceil(low)} kg or more.`);
-    const first = !S.profile; S.profile = p; if (first) S.start = today();
+    const first = !S.profile; S.profile = p; if (first) S.start = today(); fixStart();
     if (S.weights.at(-1)?.kg !== p.kg) S.weights = S.weights.filter(w => w.d !== today()).concat({ d: today(), kg: p.kg });
     save(); navigator.storage?.persist?.(); tab = first ? 'locks' : 'today'; render(true);
   },
@@ -434,7 +443,7 @@ document.addEventListener('change', async e => {
   if (c === 'lock') { S.locks[e.target.value] = e.target.checked; save(); }
   if (c === 'job') { S.jobs.done[e.target.value] = e.target.checked; save(); }
   if (e.target.id === 'file' && e.target.files[0]) {
-    try { const d = JSON.parse(await e.target.files[0].text()); if (d.v !== 1 || !d.profile || !d.start) throw 0; if (!confirm('Replace what\u2019s on this device with the backup?')) return; S = { ...blank(), ...d, set: { ...blank().set, ...d.set, key: S.set.key } }; save(); tab = 'today'; render(true); toast('Backup restored.'); }
+    try { const d = JSON.parse(await e.target.files[0].text()); if (d.v !== 1 || !d.profile || !d.start) throw 0; if (!confirm('Replace what\u2019s on this device with the backup?')) return; S = { ...blank(), ...d, set: { ...blank().set, ...d.set, key: S.set.key } }; fixStart(); save(); tab = 'today'; render(true); toast('Backup restored.'); }
     catch { toast('That file isn\u2019t a Stoa backup.'); }
   }
 });
@@ -451,6 +460,7 @@ setInterval(() => { if (!document.hidden) sync(); }, 60000);
 let seen = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.profile && today() !== seen) { seen = today(); render(true); } });
 
+fixStart();
 render();
 if (S.profile && location.hash === '#urge') { history.replaceState(null, '', location.pathname); urge(); }
 sync();

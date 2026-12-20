@@ -1,8 +1,8 @@
 # Stoa
 
-A 30-day self-improvement app for iPhone: daily habits, urge timer, body, work and mind plans, and an AI coach.
+A self-improvement app for iPhone: daily habits, urge timer, body, work and mind plans, and an AI coach.
 
-Plain HTML, CSS and JavaScript with no build step. Plan text is in `content.js`, logic in `app.js`. Progress stays in the browser's local storage. Coach requests go from the device straight to OpenRouter with the user's own key.
+Plain HTML, CSS and JavaScript with no build step. Plan dates and text are in `content.js`, logic in `app.js`. Progress stays in the browser's local storage. Coach requests go from the device straight to OpenRouter with the user's own key.
 
 Optional sync (`sync.js`) encrypts progress on the device with a passphrase (PBKDF2, AES-GCM) and stores it as one file in the user's own private `stoa-sync` repository.
 

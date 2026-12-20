@@ -1,9 +1,12 @@
 // All static plan content. Edit freely: nothing here holds personal data.
+// The plan's fixed dates. Day 1 is start, and weeks count from there.
+export const PLAN = { start: '2026-12-22', end: '2027-01-31' };
+
 export const PHASES = [
   { name: 'Clear', from: 1, to: 7, line: 'Lock the phone down, fix sleep, walk daily. Nothing heroic.', walk: 20, sets: 2 },
   { name: 'Build', from: 8, to: 14, line: 'Same base, more load. Strength gets a third set.', walk: 30, sets: 3 },
   { name: 'Push', from: 15, to: 21, line: 'The novelty is gone by now. This is the week that counts.', walk: 40, sets: 3 },
-  { name: 'Prove', from: 22, to: 30, line: 'Run the full standard and decide what you keep for the next 30.', walk: 45, sets: 4 },
+  { name: 'Prove', from: 22, to: 41, line: 'Run the full standard to the end of January and decide what you keep.', walk: 45, sets: 4 },
 ];
 
 // full(p) is the standard for the phase, min is the bad-day version.
@@ -32,7 +35,7 @@ export const MEALS = {
 };
 
 // The one work instruction: finish the project between these dates.
-export const PROJECT = { name: 'lamp', start: '2026-12-22', due: '2026-12-27' };
+export const PROJECT = { name: 'lamp', start: '2026-12-22', due: '2026-12-28' };
 // Opens only when the project is marked finished.
 export const SEARCH_WEEKS = [
   ['Get ready', ['Choose one job title and save 15 real job posts for it', 'Rewrite your CV to one page, with lamp at the top', 'Update LinkedIn and GitHub, and pin lamp', 'Message 5 people who already do this job']],
@@ -58,7 +61,7 @@ export const LOCKS = [
   ['pause', 'Add the pause screen', 'Shortcuts > Automation > + > App > choose your worst app > Is Opened > Run Immediately. Add the action Open URLs and paste the pause link below.'],
   ['charger', 'Move the charger', 'Put it outside the bedroom tonight and use any cheap alarm clock. For most people this is the strongest item on the list.'],
   ['laptop', 'Close the laptop gap', 'Set your home router or laptop DNS to a family filter such as 1.1.1.3 (Cloudflare for Families). Use screens in shared rooms after dark.'],
-  ['person', 'Tell one person', 'Pick someone safe. Send: "I\u2019m cutting out porn and fixing my habits for 30 days. Can I text you when it\u2019s hard?"'],
+  ['person', 'Tell one person', 'Pick someone safe. Send: "I\u2019m cutting out porn and fixing my habits until the end of January. Can I text you when it\u2019s hard?"'],
 ];
 
 export const TRIGGERS = ['Bored', 'Lonely', 'Stressed', 'Tired', 'In bed with phone', 'Scrolling', 'After rejection', 'No reason I can see'];
@@ -93,7 +96,18 @@ export const PRINCIPLES = [
   ['Be useful', 'Marcus thought people exist for one another.', 'Help someone with something that takes ten minutes.'],
   ['Leave margin', 'A plan with no slack breaks on the first bad day.', 'Keep one hour empty today.'],
   ['Gratitude is accuracy', 'The mind overcounts threats. This corrects the count.', 'Write three specific things that went right.'],
-  ['Begin again', 'The skill is the return, and you can use it any hour.', 'Choose the three habits you\u2019ll carry for the next 30 days.'],
+  ['Finish what you start', 'An unfinished thing keeps asking for your attention.', 'Close one open task before you start another.'],
+  ['Pain is not the story', 'The Buddha spoke of two arrows: the pain, then what we add to it.', 'Name the fact. Then name the story you added.'],
+  ['Choose your company', 'Seneca warned that we pick up the habits of those around us.', 'Spend an hour with someone who makes you better.'],
+  ['Think on paper', 'A thought in your head feels clearer than it is.', 'Write your hardest problem in five plain sentences.'],
+  ['Slow is fine', 'Lao Tzu: a long journey begins with a single step.', 'Do one thing today at half speed and with full care.'],
+  ['Let it be simple', 'Most bad plans have too many parts.', 'Remove one step from your morning.'],
+  ['Expect difficulty', 'Marcus told himself each morning that he would meet difficult people.', 'Name one thing that may go wrong today and how you\u2019ll answer it.'],
+  ['Own your part', 'Blame feels good and changes nothing.', 'Take one problem and write only your share of it.'],
+  ['Work without the prize', 'The Gita says you have a right to the work, not to its fruits.', 'Do one task well without checking how it was received.'],
+  ['Protect the morning', 'The first hour sets the direction of the rest.', 'No phone until you\u2019ve been outside.'],
+  ['See how far you came', 'Progress is hard to notice from the inside.', 'Read your first three notes in this app.'],
+  ['Begin again', 'The skill is the return, and you can use it any hour.', 'Choose the three habits you\u2019ll carry into February.'],
 ];
 
 export const WORDS = [
@@ -103,4 +117,6 @@ export const WORDS = [
   ['Leverage', 'to use for greater effect', 'Leverage what you already know.'], ['Ephemeral', 'lasting a short time', 'The urge is ephemeral.'], ['Rigour', 'thoroughness and exactness', 'The analysis lacks rigour.'], ['Ambivalent', 'having mixed feelings', 'I\u2019m ambivalent about moving.'], ['Catalyst', 'something that triggers change', 'That talk was a catalyst.'],
   ['Conviction', 'a firmly held belief', 'Present it with conviction.'], ['Humility', 'an accurate view of your limits', 'Humility makes you easy to teach.'], ['Scrutinise', 'to examine closely', 'Scrutinise the contract first.'], ['Autonomy', 'the freedom to direct yourself', 'The role offers real autonomy.'], ['Superfluous', 'more than is needed', 'Cut the superfluous slides.'],
   ['Cogent', 'clear and convincing', 'She made a cogent case.'], ['Diligent', 'careful and hardworking', 'Diligent notes saved us a week.'], ['Reciprocity', 'mutual give and take', 'Networking runs on reciprocity.'], ['Lucid', 'easy to understand', 'A lucid explanation helps everyone.'], ['Perennial', 'lasting or always returning', 'Focus is a perennial problem.'],
+  ['Prudent', 'careful and sensible', 'It\u2019s prudent to test before release.'], ['Tangible', 'real and easy to see', 'Show a tangible result.'], ['Robust', 'strong and hard to break', 'We need a robust design.'], ['Meticulous', 'very careful about detail', 'Her notes are meticulous.'], ['Adept', 'very skilled', 'He is adept at debugging.'],
+  ['Coherent', 'clear and well connected', 'Give a coherent answer.'], ['Alleviate', 'to make pain or a problem less', 'A walk can alleviate stress.'], ['Impartial', 'fair, not taking sides', 'Ask for an impartial review.'], ['Persevere', 'to continue despite difficulty', 'Persevere through the dull part.'], ['Viable', 'able to work in practice', 'Is the plan viable?'], ['Magnanimous', 'generous, especially after winning', 'Be magnanimous when you are right.'],
 ];

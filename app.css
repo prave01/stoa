@@ -16,7 +16,7 @@ input:not([type=checkbox]),select,textarea{width:100%;background:var(--sf);borde
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);flex:none;margin:2px 0 0}
 label{display:block;margin:14px 0}label>span{display:block;margin-bottom:5px;font-size:15px}label.ck{display:flex;gap:12px;align-items:flex-start}label.ck>span{margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.cols{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;height:92px;align-items:end;border-bottom:3px solid var(--mut);border-top:3px solid var(--mut);margin:18px 0 8px;padding-top:4px}
+.cols{display:grid;grid-template-columns:repeat(var(--n,30),1fr);gap:2px;height:92px;align-items:end;border-bottom:3px solid var(--mut);border-top:3px solid var(--mut);margin:18px 0 8px;padding-top:4px}
 .cols i{display:block;height:100%;background:linear-gradient(to top,var(--c,var(--gold)) var(--h,0%),#1a3340 var(--h,0%))}.cols i.now{outline:1px solid var(--tx);outline-offset:1px}
 .hab{border-bottom:1px solid var(--line);padding:14px 0}.hab .row{margin:10px 0 0}.hab.done h3{color:var(--gold)}.hab p{margin:2px 0 0}
 .note{border:1px solid var(--line);border-radius:12px;background:var(--sf);padding:14px 16px;margin:14px 0}.note p:last-child{margin-bottom:0}
