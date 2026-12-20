@@ -117,13 +117,18 @@ async function loadReads() {
 }
 const readMins = d => d.items.reduce((a, x) => a + (+x.minutes || 0), 0) + (+d.practice?.minutes || 0);
 
+function readCard() {
+  const d = reads.find(x => x.date === today()) || reads[0]; if (!d) return '';
+  return `<div class="note"><p><b>AI reading: ${esc(d.theme)}</b><br><span class="mut sm">${S.reads[d.date] ? 'Done' : `About ${readMins(d)} minutes, best in the middle of the day`}</span></p><button data-a="tab" data-v="read">Open reading</button></div>`;
+}
+
 // ---------- views ----------
 const V = {
   today() {
     const n = dayNo(), p = phase(n), k = today(), d = S.days[k] || { h: {} }, len = planDays();
     if (waiting()) {
       const left = LOCKS.filter(l => !S.locks[l[0]]).length;
-      return `<h1>You start ${nice(S.start)}</h1><p class="mut">The plan runs to ${nice(PLAN.end)}, ${len} days. Nothing is counted before day 1.</p><h2>Get ready</h2><p>${left ? `${left} phone locks still open. Set them up now so they\u2019re working on day 1.` : 'Your phone locks are done.'}</p><button class="${left ? 'go' : ''}" data-a="tab" data-v="locks">Lock the phone</button><p>Then set your alarm, charge the phone outside the bedroom and sleep on time. The Urge button works already.</p>`;
+      return `<h1>You start ${nice(S.start)}</h1><p class="mut">The plan runs to ${nice(PLAN.end)}, ${len} days. Nothing is counted before day 1.</p><h2>Get ready</h2><p>${left ? `${left} phone locks still open. Set them up now so they\u2019re working on day 1.` : 'Your phone locks are done.'}</p><button class="${left ? 'go' : ''}" data-a="tab" data-v="locks">Lock the phone</button><p>Then set your alarm, charge the phone outside the bedroom and sleep on time. The Urge button works already.</p>${readCard()}`;
     }
     const block = Math.floor((n - 1) / len) * len;
     const past = Object.entries(S.days).filter(([dk, x]) => x.clean && dk >= S.start);
@@ -139,7 +144,7 @@ const V = {
       <p class="sm mut">Each column is a day, filled by what you did. Today ${Math.round(score(k) * 100)}%.</p>
       ${locksLeft ? `<div class="note"><p>${locksLeft} phone locks still open. Do these first, because they work when your willpower doesn\u2019t.</p><button data-a="tab" data-v="locks">Lock the phone</button></div>` : ''}
       ${missed.length && missed.length <= 3 ? `<p>Missed yesterday: ${missed.map(h => esc(h.name.toLowerCase())).join('; ')}. Do it first today.</p>` : missed.length ? '<p>Yesterday got away from you. The bad-day versions are enough to restart.</p>' : ''}
-      ${reads[0] ? `<div class="note"><p><b>AI reading: ${esc((reads.find(x => x.date === k) || reads[0]).theme)}</b><br><span class="mut sm">${S.reads[(reads.find(x => x.date === k) || reads[0]).date] ? 'Done' : `About ${readMins(reads.find(x => x.date === k) || reads[0])} minutes, best in the middle of the day`}</span></p><button data-a="tab" data-v="read">Open reading</button></div>` : ''}
+      ${readCard()}
       <h2>Today\u2019s standard</h2>
       ${habitsOn(k).map(h => {
         const v = d.h[h.id] || 0, leaving = h.custom?.until;
