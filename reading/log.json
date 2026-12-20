@@ -4,7 +4,7 @@
     {
       "date": "2026-12-20",
       "theme": "Agent design and tool calling",
-      "why": "Almost every AI engineer job asks you to build agents that call tools reliably. Teams want people who know when a simple workflow is enough and how to design tools a model can use well.",
+      "why": "Agents are only useful if they call tools reliably, and lamp is built on this. A good engineer knows when a simple workflow is enough and how to design tools a model can use well.",
       "items": [
         {
           "kind": "read",
