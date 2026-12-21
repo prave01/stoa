@@ -2,6 +2,51 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-21",
+      "theme": "Evals for LLM systems and agents",
+      "why": "Evals are how you know if a change made your agent better or worse. Two job posts I checked today (Vals AI and Nous Research) list evals work as the main job.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Demystifying evals for AI agents",
+          "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+          "source": "Anthropic Engineering",
+          "published": "2026-01",
+          "minutes": 20,
+          "why": "Clear base ideas for testing agents that call tools over many turns, which is what lamp agents do.",
+          "lookFor": "Read the structure of an eval, types of graders, capability vs regression evals, and the roadmap from zero to one. Take away: grade the outcome, not the exact steps; start with 20 to 50 tasks from real failures; pass@k vs pass^k. Model scores in the page will age fast."
+        },
+        {
+          "kind": "read",
+          "title": "AI Evals: Everything You Need to Know",
+          "url": "https://hamel.dev/blog/posts/evals-faq/",
+          "source": "Hamel Husain and Shreya Shankar",
+          "published": "2026-09",
+          "minutes": 15,
+          "why": "A practitioner view that shows how to start: look at real traces first, then write evals.",
+          "lookFor": "Read only the reading paths, Getting Started, Error Analysis, and the part on LLM judges. Take away: do error analysis before tooling; use pass/fail, not 1 to 5 scores; check an LLM judge against human labels. The page is very long, so skip the rest."
+        }
+      ],
+      "practice": {
+        "task": "Open apps/api-v2/src/llm/tools/tools.registry.ts in lamp. Pick 3 tools from ToolRegistry, for example execCommand, writeFileInContainer and removeAgentContainer. For each, write on paper 2 eval cases: a user request, the tool call you expect, and one check that grades the outcome (for example, the file exists in the container) instead of the exact steps. Then say which cases need a code grader and which need an LLM judge. Do not change any lamp code.",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "Your agent passes a test that checks it called tools in an exact order. After a prompt change it finds a different valid path and the test fails. What is wrong and how do you fix it?",
+          "a": "The test grades the path, not the result. Agents can reach a goal in many valid ways. Grade the outcome, for example the final state of the environment, and only check key steps that really matter, such as asking for approval before a risky action."
+        },
+        {
+          "q": "What is the difference between a capability eval and a regression eval, and why keep both?",
+          "a": "A capability eval starts with a low pass rate and shows what the agent cannot do yet, so you have room to improve. A regression eval should stay near 100 percent and catches things that used to work and broke. You need both: one to improve, one to protect."
+        },
+        {
+          "q": "You add an LLM judge to score answers. How do you know you can trust it?",
+          "a": "Compare its verdicts to labels made by a human expert on a set of real examples. Use pass/fail judgments for a clear signal, check how often it agrees on both passes and fails, and fix the judge prompt until it agrees. Keep checking as the product changes."
+        }
+      ]
+    },
+    {
       "date": "2026-12-20",
       "theme": "Agent design and tool calling",
       "why": "Agents are only useful if they call tools reliably, and lamp is built on this. A good engineer knows when a simple workflow is enough and how to design tools a model can use well.",
