@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-23",
+      "theme": "Agent security: prompt injection and sandboxing",
+      "why": "Two job posts I checked today (OpenAI Security Engineer, Agent Security; Composio Security Engineer) ask for agent sandboxing or prompt injection defence. Both are security roles, not general AI engineer roles. Agents that run tools and read web pages are exposed to this, so it is good to be able to explain it.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Agents Rule of Two: A Practical Approach to AI Agent Security",
+          "url": "https://ai.meta.com/blog/practical-ai-agent-security/",
+          "source": "Meta AI",
+          "published": "2025-10-31",
+          "minutes": 14,
+          "why": "A simple rule you can apply to any agent design in an interview or at work.",
+          "lookFor": "An agent should have at most two of: untrusted input, access to sensitive data, ability to change state or talk outside. If it needs all three, add a human check. Also read the limits section: it does not replace least privilege."
+        },
+        {
+          "kind": "read",
+          "title": "Making Claude Code safer with sandboxing",
+          "url": "https://www.anthropic.com/engineering/claude-code-sandboxing",
+          "source": "Anthropic",
+          "published": "2025-10-20",
+          "minutes": 6,
+          "why": "Shows how a real agent product contains a tricked agent, using OS tools and a network proxy.",
+          "lookFor": "You need both filesystem isolation and network isolation. Without network limits, a tricked agent can leak files. Outside traffic goes through a proxy that allows only approved domains."
+        },
+        {
+          "kind": "read",
+          "title": "Design Patterns for Securing LLM Agents against Prompt Injections",
+          "url": "https://arxiv.org/html/2506.08837v3",
+          "source": "Beurer-Kellner et al., arXiv",
+          "published": "2025-06-27",
+          "minutes": 15,
+          "why": "The main paper that names concrete patterns for limiting what an agent can do after it reads untrusted text.",
+          "lookFor": "Read section 3.1 (the six patterns: action-selector, plan-then-execute, map-reduce, dual LLM, code-then-execute, context-minimisation) and section 4.10 (software engineering agent). The paper is from mid 2025, so model abilities and defences may have moved on, but the ideas still hold."
+        }
+      ],
+      "practice": {
+        "task": "Open apps/api-v2/src/llm/tools/tools.approval.ts and apps/api-v2/src/sandbox/container/container.docker.ts in lamp. Do not change code. Write 5 lines in a scratch note: which tools need approval, what the container network mode and memory limit are, and which of the three Rule of Two properties (untrusted input, sensitive access, change state or external contact) a web scraping agent has. Say which control stops a bad page from doing harm.",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "Your scraping agent reads web pages, has an API key in its environment, and can call any URL. What is wrong, and how would you fix it?",
+          "a": "It has all three risky properties: untrusted input (web pages), sensitive access (the key) and outside contact (any URL). A hidden instruction in a page could leak the key. Remove one property: keep keys out of the container, limit outbound domains with a proxy or network rule, or require human approval for risky calls."
+        },
+        {
+          "q": "Why is filtering prompts for injection text not enough as the only defence?",
+          "a": "Filters can be bypassed, and the model cannot reliably tell instructions from data. The articles say to limit what a tricked agent can do, using controls outside the model: sandboxing, network limits, least privilege, human approval, and design patterns like plan-then-execute or a dual LLM."
+        },
+        {
+          "q": "Why does a sandbox need both filesystem and network isolation?",
+          "a": "Without network isolation, a tricked agent can send private files out. Without filesystem isolation, it can change files to escape the sandbox and then reach the network. Each limit covers the gap the other leaves."
+        }
+      ]
+    },
+    {
       "date": "2026-12-21",
       "theme": "Evals for LLM systems and agents",
       "why": "Evals are how you know if a change made your agent better or worse. Two job posts I checked today (Vals AI and Nous Research) list evals work as the main job.",
