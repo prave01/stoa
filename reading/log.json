@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-24",
+      "theme": "Context engineering for agents",
+      "why": "Two AI engineer job posts I checked today ask for experience choosing what the model sees, working within token limits, and using retrieval, memory or summaries. An agent that runs many tool calls fills its context fast, so this skill decides whether it stays accurate and cheap.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Effective context engineering for AI agents",
+          "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+          "source": "Anthropic Applied AI team",
+          "published": "2025-09",
+          "minutes": 14,
+          "why": "The clearest map of the topic from a company that builds agents: what goes into context and how to keep it small.",
+          "lookFor": "1) Context is a limited budget; aim for the smallest set of high-signal tokens. 2) Just-in-time retrieval: keep paths or links and load data only when needed. 3) For long tasks: compaction, notes outside the window, sub-agents. It is over a year old; the API now has built-in compaction, context editing and a memory tool, so you no longer have to write all of this yourself."
+        },
+        {
+          "kind": "read",
+          "title": "Context Engineering for AI Agents: Lessons from Building Manus",
+          "url": "https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus",
+          "source": "Yichao Ji, Manus",
+          "published": "2025-07",
+          "minutes": 12,
+          "why": "Hard-won production lessons on cost and speed from a team that ships a general agent.",
+          "lookFor": "1) Keep the prompt prefix stable and the context append-only so the KV-cache stays hit; this cuts latency and cost. 2) Use files as memory, and compress in a way you can undo (keep a URL or path). 3) Keep failed actions in context so the model learns. The price and window numbers are from 2025 and have changed; the ideas still hold."
+        },
+        {
+          "kind": "read",
+          "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+          "url": "https://www.trychroma.com/research/context-rot",
+          "source": "Chroma (Hong, Troynikov, Huber)",
+          "published": "2025-07",
+          "minutes": 12,
+          "why": "Evidence that a bigger context window does not mean the model uses it well.",
+          "lookFor": "Read the Introduction, the needle-question similarity and distractors parts, LongMemEval, and the Conclusion; skip the rest. Take away: accuracy drops as input grows, distractors make it worse, and a short focused prompt beat a full 113k-token one. Chroma sells a vector database, and it tested models available in 2025."
+        }
+      ],
+      "practice": {
+        "task": "Open apps/api-v2/src/llm/context/db.context.ts in lamp. Notice that load() returns every saved message for a session, with no limit. Do not change it. Write a throwaway script or a few notes: take one long scrape session, add up the characters of the function_call_output rows (divide by 4 for a rough token count), and list the 3 biggest outputs. Then explain in 5 sentences which of today's ideas (clear old tool results, summarise, keep a path instead of the full page) would help most for a web scraping agent, and why.",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "Your agent works fine for 10 tool calls but gets worse and more expensive by call 80. What do you check first, and what can you do?",
+          "a": "Check how large the context has grown, mostly from old tool outputs. Long inputs lower accuracy (context rot) and cost more. Options: clear old tool results, summarise older turns, store big outputs in files and keep only a path, or hand sub-tasks to sub-agents that return short summaries."
+        },
+        {
+          "q": "Why does a timestamp at the top of the system prompt hurt an agent's cost and speed?",
+          "a": "Providers reuse cached work only for an identical prompt prefix. A changing timestamp changes the first tokens, so the cache from that point on is lost on every call. Keep the prefix stable and the context append-only, with the same serialisation each time."
+        },
+        {
+          "q": "A model has a very large context window. Why not just put everything in it?",
+          "a": "Models do not use all context evenly. Chroma found accuracy falls as input grows and that distractors make it worse, and a short focused prompt beat a full one. Large inputs also cost more and are slower, so send the smallest set of useful tokens."
+        }
+      ]
+    },
+    {
       "date": "2026-12-23",
       "theme": "Agent security: prompt injection and sandboxing",
       "why": "Two job posts I checked today (OpenAI Security Engineer, Agent Security; Composio Security Engineer) ask for agent sandboxing or prompt injection defence. Both are security roles, not general AI engineer roles. Agents that run tools and read web pages are exposed to this, so it is good to be able to explain it.",
