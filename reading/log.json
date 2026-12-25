@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-25",
+      "theme": "Structured outputs and schema-checked tool calls",
+      "why": "Agents break when model output is not valid data. Two job posts I opened today (Kluff, open; Phantom, listed as closed) ask for hands-on structured outputs and tool calling.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Structured outputs (Together AI docs)",
+          "url": "https://docs.together.ai/learn/structured-outputs",
+          "source": "Together AI",
+          "published": null,
+          "minutes": 5,
+          "why": "Shortest clear explanation of how a schema becomes a rule on the sampler, and when this hurts.",
+          "lookFor": "Constrained decoding sets the logits of invalid tokens to minus infinity, so bad output is ruled out. It does not make the model more correct. Add an escape value like other so the model is not forced to guess."
+        },
+        {
+          "kind": "read",
+          "title": "Troubleshooting structured outputs (Claude API docs)",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting",
+          "source": "Anthropic",
+          "published": null,
+          "minutes": 12,
+          "why": "A production checklist of how schema-valid output still fails. This is what interviewers probe.",
+          "lookFor": "Parse only when stop_reason is end_turn, because max_tokens and refusal can give cut-off or non-matching JSON. Keep fields required but allow null, or the model may invent values. If enforcement fails, discard the response, retry, then log it."
+        },
+        {
+          "kind": "read",
+          "title": "Let Me Speak Freely? A Study on the Impact of Format Restrictions on Performance of Large Language Models",
+          "url": "https://arxiv.org/html/2408.02442v3",
+          "source": "Tam et al., Appier AI Research and National Taiwan University",
+          "published": "2024-10",
+          "minutes": 15,
+          "why": "Original research on the cost of forcing JSON. Read the abstract, section 1, section 4 and section 5 only.",
+          "lookFor": "Strict formats can lower reasoning scores but help classification. In one test the answer key came before the reason key, so the model skipped reasoning. The models are old, so doubt the size of the effect, not the idea."
+        }
+      ],
+      "practice": {
+        "task": "Open apps/api-v2/src/llm/tools/tools.helpers.ts, tools/index.ts around the JSON.parse and safeParse lines, and generateText in llm.openai.ts. Write 5 sentences. Why does lamp still call safeParse when the tool has strict true? What does generateText return if the model refuses or is cut off? Which one check from the troubleshooting page would you add to explain that case? Do not change any code.",
+        "minutes": 18
+      },
+      "questions": [
+        {
+          "q": "A model with strict schema output returns JSON that parses fine but has a wrong value. Why did the schema not stop it, and what do you do?",
+          "a": "A schema only limits the shape and types of tokens. It does not check truth. If the model does not know the answer it still gives a valid but wrong value. Add checks in code for rules the schema cannot express, such as string lengths, and use evals to measure correctness."
+        },
+        {
+          "q": "Your agent extracts data from scraped pages with a forced JSON schema and accuracy is low on hard pages. What would you try?",
+          "a": "Put a reasoning or notes field before the answer field, or let the model think freely first and format in a second step. The paper shows strict formats can hurt reasoning. Also allow null or other so the model is not forced to invent values."
+        },
+        {
+          "q": "What should code check before it parses a structured response?",
+          "a": "The stop reason. Parse only on end_turn, or run a strict tool only on tool_use. A max_tokens stop or a refusal can leave empty, cut-off or non-matching output. Handle schema enforcement failure by discarding the response, retrying and then logging."
+        }
+      ]
+    },
+    {
       "date": "2026-12-24",
       "theme": "Context engineering for agents",
       "why": "Two AI engineer job posts I checked today ask for experience choosing what the model sees, working within token limits, and using retrieval, memory or summaries. An agent that runs many tool calls fills its context fast, so this skill decides whether it stays accurate and cheap.",
