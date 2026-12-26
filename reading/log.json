@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-26",
+      "theme": "Observability and tracing for agents",
+      "why": "When an agent fails, you need a trace to see which model call or tool call went wrong. Two job posts I checked today (an AI Observability Engineer post and an Applied AI Engineer post) ask for agent tracing and OpenTelemetry or production monitoring.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "How we built our multi-agent research system",
+          "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+          "source": "Anthropic Engineering",
+          "published": "2025-06",
+          "minutes": 10,
+          "why": "A real team explains why agents fail in ways you cannot reproduce, and how production tracing fixed that.",
+          "lookFor": "Read 'Agents are stateful and errors compound' and 'Debugging benefits from new approaches'. Agents are non-deterministic, so use traces to find why a run failed, and resume from checkpoints. The post is 18 months old but these ideas hold."
+        },
+        {
+          "kind": "read",
+          "title": "LLM Agent Tracing: Six Step Rollout for Engineering Teams With MLflow",
+          "url": "https://mlflow.org/articles/llm-agent-tracing/",
+          "source": "MLflow",
+          "published": "2026-09",
+          "minutes": 14,
+          "why": "A practical checklist for tracing an agent: what to record, where to store it and how to handle private data.",
+          "lookFor": "Read the sections on data fields, storage, replay, PII and what goes wrong. Skip the product parts, it is a vendor page. One span per LLM and tool call; keep full traces for failures and sample successes. OpenTelemetry GenAI conventions are still in development, so check names."
+        },
+        {
+          "kind": "read",
+          "title": "Langfuse data model: traces, observations and sessions",
+          "url": "https://langfuse.com/docs/observability/data-model",
+          "source": "Langfuse",
+          "published": null,
+          "minutes": 6,
+          "why": "Gives the shared vocabulary that tracing tools use, so you can talk about it in an interview.",
+          "lookFor": "A trace is one request. Observations are the steps inside it and can nest, such as an LLM call and a tool call. A session groups many traces from one conversation. The page shows no date, so check it against the current docs."
+        }
+      ],
+      "practice": {
+        "task": "Open apps/api-v2/src/llm/llm.openai.ts in lamp and find where a tool call is run (the executor call inside the stream loop). Today it uses console.log. In a throwaway script outside the repo, write a small function withSpan(name, fn) that records name, start time, duration and ok or error, and wrap a fake tool with it. Run it with one success and one thrown error. Then write down 4 fields you would want on every lamp tool-call span (for example call_id, tool name, duration, error). Do not change lamp.",
+        "minutes": 20
+      },
+      "questions": [
+        {
+          "q": "An agent gave a wrong answer in production and you cannot reproduce it. What do you do first, and why?",
+          "a": "Look at the trace of that run. Agents are non-deterministic, so rerunning the same prompt may not give the same path. A trace shows each LLM call and tool call with inputs, outputs and timing, so you can find the step that went wrong. Then add that case to your eval set."
+        },
+        {
+          "q": "You want to trace every agent run but storage cost and user privacy are worries. What is a sensible policy?",
+          "a": "Keep full traces for failed runs and sample the successful ones. Keep large or sensitive payloads out of the span and store a reference instead, or redact them. Export asynchronously so tracing does not slow the agent."
+        },
+        {
+          "q": "In a tracing tool, what is the difference between a trace, an observation and a session?",
+          "a": "A trace is one request from start to finish. Observations are the steps inside it, such as LLM calls and tool calls, and they can nest. A session groups several traces from one conversation."
+        }
+      ]
+    },
+    {
       "date": "2026-12-25",
       "theme": "Structured outputs and schema-checked tool calls",
       "why": "Agents break when model output is not valid data. Two job posts I opened today (Kluff, open; Phantom, listed as closed) ask for hands-on structured outputs and tool calling.",
