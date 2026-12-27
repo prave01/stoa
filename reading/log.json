@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-27",
+      "theme": "Reliability: retries, backoff and idempotency for agents",
+      "why": "Agents call tools that change the world, and networks time out. Retrying wrongly can charge a card twice or hammer a service that is already down. Two job posts I checked today ask for this.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Timeouts, retries, and backoff with jitter",
+          "url": "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter",
+          "source": "Marc Brooker, Amazon Builders' Library",
+          "published": "2019-12",
+          "minutes": 11,
+          "why": "The classic base text on safe retries. Every retry rule for LLM and tool calls comes from here.",
+          "lookFor": "1) Retries multiply across layers: five layers with three retries each can mean 243 times the load, so retry at one point only. 2) Add jitter and a cap, and limit retry count. 3) Retrying is only safe for idempotent calls. It is from 2019 and written for services, not LLMs, but the ideas still hold."
+        },
+        {
+          "kind": "read",
+          "title": "Idempotent tool calls: the retry safety net agents forget",
+          "url": "https://dev.to/gabrielanhaia/idempotent-tool-calls-the-retry-safety-net-agents-forget-5cg8",
+          "source": "Gabriel Anhaia, DEV Community",
+          "published": "2026-06",
+          "minutes": 7,
+          "why": "Applies the same ideas to agent tool calls, with code. It has some promotion for the author's books, so skip that.",
+          "lookFor": "1) A timeout means you stopped waiting, not that the work failed. 2) Make an idempotency key from the session and the model's tool-call ID, so every retry layer sends the same key. 3) Weak spot: if the agent re-plans, the tool-call ID changes. Read the comments for the fix: mint the key at planning time and store it. Also, the dedup code does not handle the unique-constraint error."
+        },
+        {
+          "kind": "read",
+          "title": "Durable AI agents: reliable coordination beyond the agent harness",
+          "url": "https://www.datadoghq.com/blog/durable-ai-agents",
+          "source": "Datadog Engineering (Shamieh, Wagner, Eastham and others)",
+          "published": "2026-12",
+          "minutes": 14,
+          "why": "Shows how a production system survives crashes and redispatch without doing an action twice. It ends with Datadog product pitches, so stop before those.",
+          "lookFor": "1) Keep a durable task record and a state machine outside the agent process. 2) Use an outcome-unknown state and check with the system that owns the result before retrying. 3) Idempotent consumers with stable operation IDs."
+        }
+      ],
+      "practice": {
+        "task": "Write a small throwaway Node script, not part of lamp. Make a fake tool 'sendEmail' that records each call in an array and sometimes throws a timeout AFTER recording it. First, wrap it in a naive retry loop and count the duplicates. Then add an idempotency key (a hash of session ID plus tool-call ID) and a Map that stores finished results. Run it 20 times and check duplicates are now zero. Then add full jitter to the wait time and a max of 3 tries. Finally, think about one lamp tool, such as a scrape or container command, and say out loud whether it is safe to retry.",
+        "minutes": 18
+      },
+      "questions": [
+        {
+          "q": "A tool call to charge a customer times out. The agent framework retries it. What can go wrong and how do you prevent it?",
+          "a": "A timeout only means the caller stopped waiting. The server may have done the work, so a retry can charge twice. Prevent it with an idempotency key built from stable IDs (session and tool-call ID, or a key stored at planning time) so the service returns the first result. If the tool has no key support, check the real state first before retrying."
+        },
+        {
+          "q": "Your app retries 3 times at the agent loop, 3 times in the tool wrapper, and 3 times in the HTTP client. The API goes down. What happens and what would you change?",
+          "a": "Retries multiply across layers, so one failed call becomes up to 27 calls. That adds load to a service that is already struggling. Retry at one layer only, use capped exponential backoff with jitter, and limit the retry count."
+        },
+        {
+          "q": "Why add jitter to exponential backoff?",
+          "a": "Without jitter, many clients that failed together wait the same time and retry together, which creates new spikes. Random delay spreads the retries out so the server can recover."
+        }
+      ]
+    },
+    {
       "date": "2026-12-26",
       "theme": "Observability and tracing for agents",
       "why": "When an agent fails, you need a trace to see which model call or tool call went wrong. Two job posts I checked today (an AI Observability Engineer post and an Applied AI Engineer post) ask for agent tracing and OpenTelemetry or production monitoring.",
