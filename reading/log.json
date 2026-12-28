@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-28",
+      "theme": "Retrieval and RAG: hybrid search and reranking",
+      "why": "One live AI engineer post I opened today (Clera) asks for production RAG pipelines, vector databases and evaluation. Two posts that had already closed asked for the same. Good retrieval decides whether a RAG answer is right.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Introducing Contextual Retrieval",
+          "url": "https://www.anthropic.com/engineering/contextual-retrieval",
+          "source": "Anthropic Engineering",
+          "published": "2024-09",
+          "minutes": 12,
+          "why": "A clear, tested walk through embeddings plus BM25 plus reranking, with numbers for each step.",
+          "lookFor": "Read the RAG primer, Introducing Contextual Retrieval and the reranking section. Take away: embeddings miss exact terms, BM25 finds them, and a reranker cleans the top results. The numbers are from 2024 tests and the models named (Claude 3 Haiku, Gemini Text 004, Cohere reranker) are old, so treat the numbers as examples."
+        },
+        {
+          "kind": "read",
+          "title": "Improving information retrieval in the Elastic Stack: Hybrid retrieval",
+          "url": "https://www.elastic.co/search-labs/blog/improving-information-retrieval-elastic-stack-hybrid",
+          "source": "Elastic Search Labs (Quentin Herreros, Thomas Veasey)",
+          "published": "2023-07",
+          "minutes": 10,
+          "why": "Shows how to merge keyword and vector results, and why you cannot just add the scores.",
+          "lookFor": "Read the Reciprocal Rank Fusion and Weighted Sum sections. Take away: RRF needs no tuning and works as a default. A weighted sum can win, but only after you calibrate it on labelled queries. This post is from 2023 and uses the ELSER model, so skip the model details."
+        },
+        {
+          "kind": "read",
+          "title": "Enhancing RAG with Contextual Retrieval (Claude Cookbook)",
+          "url": "https://platform.claude.com/cookbook/capabilities-contextual-embeddings-guide",
+          "source": "Anthropic Claude Cookbook",
+          "published": "2024-09",
+          "minutes": 8,
+          "why": "Runnable code that measures each retrieval step, so you see how to test retrieval and not only build it.",
+          "lookFor": "Read only the Contextual BM25 and Reranking sections and the results table. Take away: measure Pass@k for each change; over-retrieve, then rerank. Model IDs in the code are old (voyage-2, rerank-english-v3.0), so check current ones. The summary table has a row that does not match the printed output."
+        }
+      ],
+      "practice": {
+        "task": "Write a throwaway Node script, outside lamp. Make two ranked lists of 5 document ids, one pretending to be BM25 and one pretending to be vector search. Merge them with RRF: score = sum of 1/(60 + rank) over the lists. Print the merged order. Then change one list so a document appears in only one list and see where it lands. Finally write two sentences on how you would test retrieval quality for a page scraper's output, using Pass@k.",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "Your RAG bot fails on queries with an exact error code like TS-999, but works for general questions. What do you add, and why?",
+          "a": "Add BM25 keyword search next to vector search and merge the lists. Embeddings capture meaning but can miss exact tokens such as codes or SKUs. BM25 matches the exact string. Anthropic's post uses this exact kind of example."
+        },
+        {
+          "q": "Why use Reciprocal Rank Fusion instead of adding the BM25 score and the vector score?",
+          "a": "The two scores are on different scales and cannot be compared directly. RRF uses only rank positions, so it needs no calibration. Elastic found it works well as a default. A weighted sum can do better, but only after tuning on labelled queries."
+        },
+        {
+          "q": "You add a reranker. Where does it go in the pipeline and how do you know it helped?",
+          "a": "Retrieve a wide set of candidates first (Anthropic's post uses the top 150), rerank them, and give the top few (20 in their post) to the model. To know it helped, run the same test queries before and after and compare a metric such as Pass@k or the retrieval failure rate."
+        }
+      ]
+    },
+    {
       "date": "2026-12-27",
       "theme": "Reliability: retries, backoff and idempotency for agents",
       "why": "Agents call tools that change the world, and networks time out. Retrying wrongly can charge a card twice or hammer a service that is already down. Two job posts I checked today ask for this.",
