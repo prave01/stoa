@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-29",
+      "theme": "Latency and cost: prompt caching for agents",
+      "why": "Every agent step sends the whole prompt again, so long stable prefixes cost money and time. Two job posts I checked today list prompt caching, latency and cost as work for an Applied AI Engineer.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Prompt caching (Claude API docs)",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+          "source": "Anthropic",
+          "published": null,
+          "minutes": 15,
+          "why": "The official reference. It shows exactly how a cache prefix is built and what breaks it.",
+          "lookFor": "Read: How it works, Prefix order, Breakpoints, TTL, Pricing, What invalidates the cache, Usage fields. 1) Order is tools, system, messages. A change breaks that level and all after it. 2) Cache reads cost far less than input, writes cost a bit more. 3) Check cache_read_input_tokens to see if it works. Model names and limits change, so check the tables."
+        },
+        {
+          "kind": "read",
+          "title": "Prompt caching (OpenAI API guide)",
+          "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+          "source": "OpenAI",
+          "published": null,
+          "minutes": 10,
+          "why": "A second provider shows what is general and what is vendor specific.",
+          "lookFor": "1) Caching is on by default and matches the prefix only. 2) Best practices: stable content first, append messages, keep tool definitions stable. 3) Gotchas: compaction can change the prefix, and cached tokens still count toward rate limits. Compare the retention and pricing rules with Anthropic. They differ by model."
+        },
+        {
+          "kind": "read",
+          "title": "Don't Break the Cache: An Evaluation of Prompt Caching for Long-Horizon Agentic Tasks",
+          "url": "https://arxiv.org/abs/2601.06007",
+          "source": "Lumer et al. (arXiv)",
+          "published": null,
+          "minutes": 15,
+          "why": "It measures caching on real multi-turn agent runs, not toy prompts.",
+          "lookFor": "Read the abstract and sections 4 to 6. 1) Caching only the stable system prompt gave big cost cuts on most models. 2) Caching everything, tool results too, can make time to first token worse on some providers. 3) Savings depend on prompt size and minimum limits. Its own latency numbers are not fully consistent, so test on your workload."
+        }
+      ],
+      "practice": {
+        "task": "Open the place in lamp where the agent builds each model request. Write down the order: tool definitions, system prompt, then messages. Look for anything that changes every call inside the stable part, such as a timestamp, a run id or a changing tool list. Then write a 10 line Node script that sends the same long prompt twice to your model API and prints the cache fields from usage. Do not change lamp.",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "An agent has a 10,000 token system prompt, but the cache hit rate is near zero. Name three likely causes.",
+          "a": "The prompt may be under the model's minimum cacheable length. Something in the prefix may change each call, such as a timestamp, session id or tool list. The tool definitions or their key order may change, which breaks the cache for everything after them. The cache TTL may also have expired between calls. Check the cache fields in usage to see which."
+        },
+        {
+          "q": "Why can caching the whole context, tool results included, be worse than caching only the system prompt?",
+          "a": "Tool results are specific to one session and are rarely reused. Writing them to the cache can cost extra and can add latency, and on some providers time to first token got worse. The paper found that caching the stable system prompt gave most of the savings."
+        },
+        {
+          "q": "How is prompt caching different from semantic caching?",
+          "a": "Prompt caching reuses the model's computed state for an identical prefix. The model still runs and you still pay for output. Semantic caching returns a stored answer for a similar question and skips the model call, but it can return a wrong answer if the match is loose."
+        }
+      ]
+    },
+    {
       "date": "2026-12-28",
       "theme": "Retrieval and RAG: hybrid search and reranking",
       "why": "One live AI engineer post I opened today (Clera) asks for production RAG pipelines, vector databases and evaluation. Two posts that had already closed asked for the same. Good retrieval decides whether a RAG answer is right.",
