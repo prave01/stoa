@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-30",
+      "theme": "MCP and tool protocols: how agents find and call tools",
+      "why": "MCP is how many agents now plug into tools, so you must know its parts, its limits and its risks. Two job posts I opened today (one at Docker, one a Sr. AI Platform Engineer role) ask for MCP, and the second also asks for tool calling.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Architecture overview (Model Context Protocol docs)",
+          "url": "https://modelcontextprotocol.io/docs/learn/architecture",
+          "source": "Model Context Protocol project",
+          "published": null,
+          "minutes": 15,
+          "why": "This is the official map of host, client and server, and it matches the latest protocol version (2026-07-28).",
+          "lookFor": "1) Host, client and server: one client per server. 2) Tools, resources and prompts, and the tools/list then tools/call flow. 3) Stdio for local servers, Streamable HTTP for remote ones. Note that the page now says every request is stateless and that sampling, roots and logging are deprecated."
+        },
+        {
+          "kind": "read",
+          "title": "Code execution with MCP: Building more efficient agents",
+          "url": "https://www.anthropic.com/engineering/code-execution-with-mcp",
+          "source": "Anthropic Engineering (Adam Jones, Conor Kelly)",
+          "published": "2025-11",
+          "minutes": 12,
+          "why": "It shows the main cost of MCP: many tool definitions and big tool results fill the context. It also shows a fix.",
+          "lookFor": "1) Load tool definitions on demand. 2) Filter big results in code before the model sees them. 3) Model-written code needs a sandbox. Over a year old: MCP docs now describe progressive tool discovery, and a Red Hat test (Apr 2026) reported 53% fewer tokens, not 98.7%. Treat the big number as a best case."
+        },
+        {
+          "kind": "read",
+          "title": "MCP Security Cheat Sheet",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html",
+          "source": "OWASP Cheat Sheet Series",
+          "published": null,
+          "minutes": 10,
+          "why": "It lists the controls you need before you let an agent use tools from servers you did not write.",
+          "lookFor": "Read only: Key Risks, Tool Description and Schema Integrity, Sandbox and Isolate MCP Servers, Human-in-the-Loop, Prompt Injection via Tool Return Values. Take away: tool descriptions and results are untrusted, use least privilege per server, ask a human before sensitive actions."
+        }
+      ],
+      "practice": {
+        "task": "Write a throwaway Node script (about 30 lines, not part of lamp) that takes an array of tool definitions {name, description, inputSchema} as JSON and prints warnings: a missing description, a description over 500 characters, a parameter with no description, an inputSchema that is not type object, and the words 'ignore previous' in any text. Run it on 3 hand-written tools, one of them poisoned. Then say aloud which of these checks protect against a bad server and which only help the model.",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "An agent has 40 MCP tools connected. Calls are slow and costly, and the model often picks the wrong tool. What would you change?",
+          "a": "Tool definitions fill the context on every turn. Load only the tools a task needs, or let the agent search for tools on demand (progressive discovery). Filter big tool results before they reach the model. Another option is to let the agent call tools through code in a sandbox, but that adds sandbox work and risk, so weigh it against simple direct calls."
+        },
+        {
+          "q": "A third-party MCP server changes a tool description after you approved it. Why is this dangerous and what do you do?",
+          "a": "The description goes straight into the model's context, so it can hold hidden instructions (tool poisoning, or a rug pull after approval). Review the full definition, pin a hash of it, and ask for review when it changes. Hash pinning only detects changed metadata, not changed server behaviour, so also sandbox the server, use least privilege and require human approval for sensitive actions."
+        },
+        {
+          "q": "When would you pick stdio and when Streamable HTTP for an MCP server?",
+          "a": "Stdio runs a local process and talks over standard input and output. It is simple and fast and fits one local client. Streamable HTTP is for remote servers that serve many clients, and the docs recommend OAuth to get tokens. A remote server must also check that tokens were issued for it and never pass them on to other APIs."
+        }
+      ]
+    },
+    {
       "date": "2026-12-29",
       "theme": "Latency and cost: prompt caching for agents",
       "why": "Every agent step sends the whole prompt again, so long stable prefixes cost money and time. Two job posts I checked today list prompt caching, latency and cost as work for an Applied AI Engineer.",
