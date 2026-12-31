@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2026-12-31",
+      "theme": "Tokens and tokenisation: what the model really reads",
+      "why": "Tokens set your context limit, your bill and some odd model bugs. Of two AI engineer posts I opened today, one asks for work within token limits and cost limits, and the other asks for embeddings but does not name tokens.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Tokenization and byte pair encoding",
+          "url": "https://sebastianraschka.com/faq/docs/tokenization-bpe.html",
+          "source": "Sebastian Raschka",
+          "published": null,
+          "minutes": 5,
+          "why": "A short, clear base. Read it first so the longer guide is easy.",
+          "lookFor": "BPE starts from small symbols and merges the most frequent pairs. Encoding applies merges in a fixed order. Always use the exact tokenizer of the model checkpoint. Special tokens are handled apart from normal text."
+        },
+        {
+          "kind": "read",
+          "title": "Let's Build the GPT Tokenizer: A Complete Guide to Tokenization in LLMs",
+          "url": "https://www.fast.ai/posts/2025-10-16-karpathy-tokenizers",
+          "source": "fast.ai (text version of Andrej Karpathy's lecture)",
+          "published": "2025-10",
+          "minutes": 25,
+          "why": "It explains why tokens cause spelling, maths and non-English problems, and shows byte-level BPE in code.",
+          "lookFor": "Read only the introduction, 'From Characters to Tokens' and 'GPT-2 and GPT-4 Tokenizers'. Take away: UTF-8 bytes are the base of 256 symbols, regex pre-splitting stops merges across letters, digits and punctuation, and 'world' and ' world' are different tokens. The page is a text version by other authors, so errors may be theirs."
+        },
+        {
+          "kind": "read",
+          "title": "Token counting",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/token-counting",
+          "source": "Anthropic docs",
+          "published": null,
+          "minutes": 8,
+          "why": "It shows how to count tokens before you send a request, with tools and images, which is what an agent needs to budget context and cost.",
+          "lookFor": "The count includes system prompt, tools, images and PDFs. It is an estimate and can differ by a small amount. Some inputs, such as server tools and the MCP connector, are not supported, so read the usage object in the response for those."
+        }
+      ],
+      "practice": {
+        "task": "Write a small throwaway Node script, not part of any repo. Install js-tiktoken or gpt-tokenizer, then count tokens for five strings: plain English, the same sentence in Hindi or another non-English language, a pretty-printed JSON tool result, the same JSON minified, and a random UUID. Print characters per token for each. Then write two sentences on what this means for a scraping agent that returns HTML or JSON to the model. Note that the count is for one tokenizer only; other models differ.",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "Your agent returns pretty-printed JSON from a tool on every step. Why might this hurt, and what would you do?",
+          "a": "Whitespace and repeated keys become many tokens, so each step uses more context and costs more. Minify or trim the JSON and return only the fields the model needs. Measure with a tokenizer or the token counting endpoint instead of guessing."
+        },
+        {
+          "q": "Why can a model fail at counting letters in a word or reversing a string?",
+          "a": "It sees tokens, not letters. A word may be one or two tokens, so the letters are not directly visible to it. Byte-level BPE merges frequent byte pairs into larger units."
+        },
+        {
+          "q": "Why must you use the exact tokenizer of a model, and why is a count from the API only an estimate to plan with?",
+          "a": "Different models have different vocabularies and merges, so the same text gives different counts and different IDs. The Anthropic docs say the count is an estimate that can differ by a small amount, so keep a safety margin and check the usage in the response."
+        }
+      ]
+    },
+    {
       "date": "2026-12-30",
       "theme": "MCP and tool protocols: how agents find and call tools",
       "why": "MCP is how many agents now plug into tools, so you must know its parts, its limits and its risks. Two job posts I opened today (one at Docker, one a Sr. AI Platform Engineer role) ask for MCP, and the second also asks for tool calling.",
