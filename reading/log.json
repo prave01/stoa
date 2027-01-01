@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2027-01-01",
+      "theme": "Docker for agents: isolation, limits and least privilege",
+      "why": "Two job posts I checked today (Pydantic agent infrastructure, Scale AI sandbox platform) ask for container isolation, namespaces, cgroups and running untrusted code. Agents that run tools in Docker need these basics.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "Docker Security Cheat Sheet",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html",
+          "source": "OWASP",
+          "published": null,
+          "minutes": 20,
+          "why": "A practical list of rules for running containers safely. Each rule maps to a flag you can set.",
+          "lookFor": "Read Rules 1, 2, 3, 4, 7 and 8: do not expose the Docker socket, set a user, drop capabilities, block privilege escalation, limit memory/CPU/processes, use a read-only filesystem. Skip the Podman and VM sections. The page shows no date and some examples are old, like Dirty COW."
+        },
+        {
+          "kind": "read",
+          "title": "Docker Engine security",
+          "url": "https://docs.docker.com/engine/security/",
+          "source": "Docker documentation",
+          "published": null,
+          "minutes": 6,
+          "why": "The official short explanation of why containers are isolated and where that isolation is thin.",
+          "lookFor": "Namespaces hide other processes. Cgroups limit resources so one container cannot starve the host. The daemon runs as root by default. Containers start with limited capabilities, and dropping more is safer."
+        },
+        {
+          "kind": "read",
+          "title": "What is gVisor?",
+          "url": "https://gvisor.dev/docs/",
+          "source": "gVisor project (Google)",
+          "published": null,
+          "minutes": 5,
+          "why": "Shows what to use when a normal container is not enough for untrusted code, which job posts list next to Docker.",
+          "lookFor": "Normal containers share the host kernel. gVisor puts a user-space kernel (the Sentry) between the app and the host. The trade-off is less compatibility and slower system calls."
+        }
+      ],
+      "practice": {
+        "task": "Open apps/api-v2/src/sandbox/container/container.docker.ts in lamp. createContainer sets Memory, NanoCpus and a per-sandbox network. Note that the comments say 512MB and 2 CPU but the values are about 1 GiB and 1 CPU. Do not change code. Write a table: which OWASP rules (user, cap-drop, no-new-privileges, pids limit, read-only rootfs) are not set, and what risk each one leaves if an agent runs bad code. Then say out loud, in 2 minutes, what a scraped page could try to do inside the container.",
+        "minutes": 14
+      },
+      "questions": [
+        {
+          "q": "An agent runs model-written shell commands in a Docker container. Why is that not enough isolation by itself, and what would you add?",
+          "a": "Containers share the host kernel, so a kernel bug or a bad config can let code escape. Add a non-root user, dropped capabilities, no-new-privileges, memory/CPU/process limits, a read-only filesystem, no Docker socket mount and restricted network. For fully untrusted code use gVisor or a microVM."
+        },
+        {
+          "q": "What do namespaces do and what do cgroups do? Which one stops a fork bomb or memory hog?",
+          "a": "Namespaces limit what a process can see, like other processes and networks. Cgroups limit how much it can use, like memory, CPU and processes. Cgroup limits stop resource exhaustion, with a pids limit for fork bombs and a memory limit for memory hogs."
+        },
+        {
+          "q": "Why is mounting /var/run/docker.sock into an agent container dangerous?",
+          "a": "The daemon runs as root by default. Access to its socket lets code start new privileged containers and mount host paths, which is close to root on the host. Keep the socket out of containers that run untrusted code."
+        }
+      ]
+    },
+    {
       "date": "2026-12-31",
       "theme": "Tokens and tokenisation: what the model really reads",
       "why": "Tokens set your context limit, your bill and some odd model bugs. Of two AI engineer posts I opened today, one asks for work within token limits and cost limits, and the other asks for embeddings but does not name tokens.",
