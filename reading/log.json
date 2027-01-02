@@ -2,6 +2,61 @@
   "v": 1,
   "days": [
     {
+      "date": "2027-01-02",
+      "theme": "Embeddings and vector search: how nearest-neighbour search works",
+      "why": "RAG and agent memory sit on top of vector search, so you need to know what the index trades away. Two job posts I opened today (Qdrant's AI Engineer post and a Gainsight applied AI data engineer post) ask for embeddings and vector search.",
+      "items": [
+        {
+          "kind": "read",
+          "title": "What is HNSW (hierarchical navigable small world)?",
+          "url": "https://www.elastic.co/what-is/hnsw",
+          "source": "Elastic",
+          "published": null,
+          "minutes": 14,
+          "why": "A clear walk through the most common vector index: why exact search is slow, how the layered graph works, and what the tuning knobs do. Vendor page, but the algorithm part is general.",
+          "lookFor": "Three knobs: M (links per node), ef_construction (build effort) and ef (search effort). Recall is traded for speed and memory. Skip the Elasticsearch product parts; defaults and versions there may change."
+        },
+        {
+          "kind": "read",
+          "title": "Approximate nearest neighbor search using HNSW index",
+          "url": "https://docs.vespa.ai/en/querying/approximate-nn-hnsw.html",
+          "source": "Vespa documentation",
+          "published": null,
+          "minutes": 6,
+          "why": "Shows how to measure an approximate index in practice, which most tutorials skip.",
+          "lookFor": "Measure recall by running the same query as exact search and comparing overlap. You can raise search effort at query time without re-indexing. Filters can run before (pre-filter, the default) or after (post-filter) the graph search."
+        },
+        {
+          "kind": "read",
+          "title": "Vector Quantization in Qdrant",
+          "url": "https://qdrant.tech/articles/vector-quantization-guide/",
+          "source": "Qdrant (Ewa Szyszka)",
+          "published": "2026-11",
+          "minutes": 15,
+          "why": "Memory is the real cost of vector search at scale. This shows how to shrink vectors and keep recall, with numbers.",
+          "lookFor": "Read 'Pick a Method for Your Collection', 'Rescoring and Oversampling' and 'Limitations' only. Idea: search compressed vectors, then rescore the best hits with full vectors. It is vendor-run benchmarking on a few datasets, so test on your own data."
+        }
+      ],
+      "practice": {
+        "task": "Open lamp's apps/api-v2/src/db/schema/scrape.schema.ts (scrape recipes with domain, taskType and description) and llm/context/db.context.ts. Lamp has no embeddings today, so do not build anything. Write 5 lines: if you had to find the right recipe by meaning instead of exact domain and task type, what text would you embed, what metadata filter would you use, and how would you check recall against exact search?",
+        "minutes": 15
+      },
+      "questions": [
+        {
+          "q": "Why is approximate nearest neighbour search used instead of exact search, and what do you lose?",
+          "a": "Exact search compares the query to every vector, which gets slow at scale. HNSW follows a layered graph and checks only a small part of the data. You lose some recall: a true neighbour can be missed. You can measure this by comparing results with exact search."
+        },
+        {
+          "q": "What do M, ef_construction and ef control in HNSW?",
+          "a": "M is the number of links per node: more links give better recall but use more memory. ef_construction is how hard the index search works while building: higher is better quality but slower to build. ef is how many candidates are explored at query time: higher gives better recall and higher latency, and it can be changed without re-indexing."
+        },
+        {
+          "q": "Your vector index is too big for RAM. What options do you have and how do you protect quality?",
+          "a": "Compress the vectors with scalar, binary or product quantization, or lower the storage precision. Then oversample candidates from the compressed index and rescore them with the full vectors. Check recall on your own data, because results depend on the embedding model and dataset."
+        }
+      ]
+    },
+    {
       "date": "2027-01-01",
       "theme": "Docker for agents: isolation, limits and least privilege",
       "why": "Two job posts I checked today (Pydantic agent infrastructure, Scale AI sandbox platform) ask for container isolation, namespaces, cgroups and running untrusted code. Agents that run tools in Docker need these basics.",
